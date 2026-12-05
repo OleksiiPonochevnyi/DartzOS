@@ -43,7 +43,7 @@ jobs:
             --iso-application "DartzOS" \
             --iso-volume "DartzOS" \
             --iso-publisher "Alex" \
-            --bootappend-live "boot=live components quiet splash persistence username=dartz user-fullname=Dartz hostname=dartzos locales=es_ES.UTF-8 keyboard-layouts=es keyboard-variants=mac timezone=Europe/Madrid"
+            --bootappend-live "boot=live components quiet splash i915.enable_psr=0 i915.enable_fbc=0 persistence username=dartz user-fullname=Dartz hostname=dartzos locales=en_US.UTF-8 keyboard-layouts=es keyboard-variants=mac timezone=Europe/Madrid"
 
           echo '🐶 [3/5] Archivos de DartzOS'
           mkdir -p "$(dirname "config/hooks/normal/9000-dartzos.hook.chroot")"
@@ -404,8 +404,8 @@ jobs:
             <property name="Default" type="empty">
               <property name="XkbDisable" type="bool" value="false"/>
               <property name="XkbModel" type="string" value="pc105"/>
-              <property name="XkbLayout" type="string" value="es,es,us"/>
-              <property name="XkbVariant" type="string" value="mac,,"/>
+              <property name="XkbLayout" type="string" value="es,us,ua,ru,fr,de,it,pt"/>
+              <property name="XkbVariant" type="string" value="mac,,,,,,,"/>
               <property name="XkbOptions" type="empty">
                 <property name="Group" type="string" value="grp:ctrl_space_toggle"/>
               </property>
@@ -499,33 +499,42 @@ jobs:
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/etc/dartzos/bashrc")"
           cat > "config/includes.chroot/etc/dartzos/bashrc" <<'DZ_FIN'
-          # ===== Terminal de DartzOS =====
+          # ===== DartzOS terminal =====
 
           # Prompt: dartz@DartzOS:~$
           PS1='\[\e[1;33m\]\u\[\e[0m\]@\[\e[1;34m\]DartzOS\[\e[0m\]:\[\e[1;36m\]\w\[\e[0m\]\$ '
 
-          # Pegar comandos sin caracteres raros (^[[200~)
+          # Paste commands without weird characters (^[[200~)
           bind "set enable-bracketed-paste off" 2>/dev/null
 
-          # Comandos chulos
+          # Fun commands
           alias forrest='curl ascii.live/forrest'
-          alias loro='curl parrot.live'
-          alias tiempo='curl "wttr.in/?lang=es"'
+          alias parrot='curl parrot.live'
+          alias weather='curl "wttr.in/?lang=en"'
           alias matrix='cmatrix'
-          alias tren='sl'
+          alias train='sl'
           alias tetris='bastet'
-          alias marcianos='ninvaders'
-          alias luna='moon-buggy'
-          alias guau='fortune -s | cowsay'
+          alias invaders='ninvaders'
+          alias moon='moon-buggy'
+          alias woof='fortune -s | cowsay'
           alias info='fastfetch'
+          alias commands='ayuda'
           alias ls='ls --color=auto'
           alias ll='ls -la --color=auto'
 
-          # Bienvenida al abrir la terminal
+          # Old Spanish names still work
+          alias loro='curl parrot.live'
+          alias tiempo='curl "wttr.in/?lang=en"'
+          alias tren='sl'
+          alias marcianos='ninvaders'
+          alias luna='moon-buggy'
+          alias guau='fortune -s | cowsay'
+
+          # Welcome when opening the terminal
           if [ -z "$DARTZ_HOLA" ]; then
             export DARTZ_HOLA=1
             command -v fastfetch >/dev/null && fastfetch
-            echo "Escribe  ayuda  para ver los comandos chulos de DartzOS 🐶"
+            echo "Type  commands  to see DartzOS's cool commands 🐶"
           fi
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/etc/lightdm/lightdm.conf.d/50-dartzos-pantalla.conf")"
@@ -620,10 +629,20 @@ jobs:
           cat > "config/includes.chroot/etc/xdg/autostart/dartz-bienvenida.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Bienvenida de DartzOS
+          Name=DartzOS Welcome
           Exec=/usr/local/bin/dartz-bienvenida
           OnlyShowIn=XFCE;
           NoDisplay=true
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/etc/xdg/autostart/dartz-bluetooth.desktop")"
+          cat > "config/includes.chroot/etc/xdg/autostart/dartz-bluetooth.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=DartzOS Bluetooth state
+          Exec=sh -c "sleep 4; dartz-bluetooth aplicar"
+          OnlyShowIn=XFCE;
+          NoDisplay=true
+          X-XFCE-Autostart-Override=true
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/etc/xdg/autostart/dartz-escala.desktop")"
           cat > "config/includes.chroot/etc/xdg/autostart/dartz-escala.desktop" <<'DZ_FIN'
@@ -631,6 +650,16 @@ jobs:
           Type=Application
           Name=Tamaño de pantalla de DartzOS
           Exec=/usr/local/bin/dartz-escala
+          OnlyShowIn=XFCE;
+          NoDisplay=true
+          X-XFCE-Autostart-Override=true
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/etc/xdg/autostart/dartz-fondo-diario.desktop")"
+          cat > "config/includes.chroot/etc/xdg/autostart/dartz-fondo-diario.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=DartzOS daily wallpaper
+          Exec=sh -c "sleep 6; dartz-fondo-diario aplicar"
           OnlyShowIn=XFCE;
           NoDisplay=true
           X-XFCE-Autostart-Override=true
@@ -644,10 +673,30 @@ jobs:
           OnlyShowIn=XFCE;
           NoDisplay=true
           DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/etc/xdg/autostart/dartz-noche.desktop")"
+          cat > "config/includes.chroot/etc/xdg/autostart/dartz-noche.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=Luz nocturna de DartzOS
+          Exec=sh -c "sleep 3; /usr/local/bin/dartz-noche aplicar"
+          OnlyShowIn=XFCE;
+          NoDisplay=true
+          X-XFCE-Autostart-Override=true
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/etc/xdg/autostart/dartz-rendimiento-reset.desktop")"
+          cat > "config/includes.chroot/etc/xdg/autostart/dartz-rendimiento-reset.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=DartzOS back to power-saving
+          Exec=sh -c "sleep 2; dartz-rendimiento reset"
+          OnlyShowIn=XFCE;
+          NoDisplay=true
+          X-XFCE-Autostart-Override=true
+          DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/ayuda")"
           cat > "config/includes.chroot/usr/local/bin/ayuda" <<'DZ_FIN'
           #!/bin/bash
-          # Lista de comandos chulos de DartzOS
+          # List of DartzOS cool commands
           if command -v figlet >/dev/null && command -v lolcat >/dev/null; then
             figlet -f standard DartzOS | lolcat
           else
@@ -655,73 +704,73 @@ jobs:
           fi
           cat <<'EOF'
 
-            🐶  COMANDOS CHULOS
+            🐶  COOL COMMANDS
             ─────────────────────────────────────────────
-            forrest        Forrest Gump corriendo en ASCII (Ctrl+C para salir)
-            loro           Un loro bailando (parrot.live)
-            tiempo         El tiempo donde estás
-            matrix         Lluvia de letras como en Matrix
-            tren           Pasa un tren por la terminal
-            guau           El perro te dice una frase
-            info           Información del ordenador con el logo
+            forrest        Forrest Gump running in ASCII (Ctrl+C to quit)
+            parrot         A dancing parrot (parrot.live)
+            weather        The weather where you are
+            matrix         Letters raining like in The Matrix
+            train          A train rolls across the terminal
+            woof           The dog says something
+            info           Computer info with the logo
 
-            🎮  JUEGOS
+            🎮  GAMES
             ─────────────────────────────────────────────
             tetris         Tetris (bastet)
-            marcianos      Space Invaders
-            luna           Coche lunar saltando cráteres
+            invaders       Space Invaders
+            moon           Lunar buggy jumping craters
 
-            ☕  COMO EN EL MAC
+            ☕  LIKE ON THE MAC
             ─────────────────────────────────────────────
-            caffeinate     No dormir hasta Ctrl+C (también: caffeinate -t 600)
-            ⌘ + espacio    Buscar apps (como Spotlight)
-            ⌘ + ⇧ + 3 / 4 / 5  Captura: pantalla / zona / ventana (al Escritorio)
-            + ctrl         Copiar la captura en vez de guardarla
-            ⌘ + C / V / X  Copiar / pegar / cortar (también ⌘A ⌘Z ⌘F ⌘S ⌘W)
-            ctrl+⌥+flechas Ventana a la izquierda/derecha/arriba/abajo
-            ctrl+⌥+U I J K Ventana a una esquina   ctrl+⌥+Enter grande
-            ctrl + ⌘ + F   Pantalla completa (se esconden la barra y el dock)
-            ⌘ + Q          Cerrar ventana       ⌘ + T  Terminal
-            Cerrar la tapa Duerme y al abrir pide tu contraseña
-            Ctrl + espacio Cambiar teclado (ES Mac / ES / US), arriba a la derecha
-            ⇧ + 3          Punto medio ·     ⌥ + 1  |     ⌥ + º  \
+            caffeinate     Stay awake until Ctrl+C (also: caffeinate -t 600)
+            ⌘ + space      Search apps (like Spotlight)
+            ⌘ + ⇧ + 3 / 4 / 5  Screenshot: screen / area / window (to the Desktop)
+            + ctrl         Copy the screenshot instead of saving it
+            ⌘ + C / V / X  Copy / paste / cut (also ⌘A ⌘Z ⌘F ⌘S ⌘W)
+            ctrl+⌥+arrows  Window to the left/right/top/bottom
+            ctrl+⌥+U I J K Window to a corner   ctrl+⌥+Enter maximize
+            ctrl + ⌘ + F   Fullscreen (hides the top bar and the dock)
+            ⌘ + Q          Close window       ⌘ + T  Terminal
+            Close the lid  Sleeps, and asks for your password when you open it
+            Ctrl + space   Switch keyboard (ES Mac / ES / US), top right
+            ⇧ + 3          Middle dot ·     ⌥ + 1  |     ⌥ + º  \
 
-            🛠  ÚTILES
+            🛠  USEFUL
             ─────────────────────────────────────────────
-            dartz-scroll   Cambiar la velocidad del scroll del trackpad
-            htop           Ver qué programas usan el ordenador (q para salir)
-            sudo dartz-actualizar   Poner la última versión de DartzOS sin borrar nada
-            sudo dartz-copia guardar  Copia de seguridad de tu cuenta, archivos, apps y WiFi
-            nano archivo   Editar un archivo de texto
-            curl URL       Descargar o ver una web desde la terminal
+            dartz-scroll   Change the trackpad scroll speed
+            htop           See which programs use the computer (q to quit)
+            sudo dartz-actualizar   Update to the latest DartzOS without erasing anything
+            sudo dartz-copia guardar  Back up your account, files, apps and WiFi
+            nano file      Edit a text file
+            curl URL       Download or view a website from the terminal
 
-            💾 Todo lo que hagas se guarda solo en el USB, aunque lo uses en otro ordenador.
+            💾 Everything you do is saved only on the USB, even if you use it on another computer.
 
-            Truco: Ctrl+C para parar cualquier cosa. Escribe 'clear' para limpiar.
+            Tip: Ctrl+C stops anything. Type 'clear' to clear the screen.
           EOF
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/caffeinate")"
           cat > "config/includes.chroot/usr/local/bin/caffeinate" <<'DZ_FIN'
           #!/bin/bash
-          # caffeinate (como en macOS): evita que el ordenador se duerma.
-          #   caffeinate            -> despierto hasta que pulses Ctrl+C
-          #   caffeinate -t 600     -> despierto 600 segundos
-          #   caffeinate comando    -> despierto mientras dure el comando
+          # caffeinate (like on macOS): keeps the computer from sleeping.
+          #   caffeinate            -> awake until you press Ctrl+C
+          #   caffeinate -t 600     -> awake for 600 seconds
+          #   caffeinate command    -> awake while the command runs
           W="idle:sleep:handle-lid-switch"
           if [ "$1" = "-t" ] && [ -n "$2" ]; then
-            echo "☕ Despierto durante $2 segundos (Ctrl+C para parar)"
+            echo "☕ Awake for $2 seconds (Ctrl+C to stop)"
             exec systemd-inhibit --what=$W --who=caffeinate --why="caffeinate -t $2" sleep "$2"
           elif [ $# -gt 0 ]; then
             exec systemd-inhibit --what=$W --who=caffeinate --why="$*" "$@"
           else
-            echo "☕ DartzOS no se dormirá (ni al cerrar la tapa) hasta que pulses Ctrl+C"
+            echo "☕ DartzOS won't sleep (not even when you close the lid) until you press Ctrl+C"
             exec systemd-inhibit --what=$W --who=caffeinate --why="caffeinate" sleep infinity
           fi
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-acerca")"
           cat > "config/includes.chroot/usr/local/bin/dartz-acerca" <<'DZ_FIN'
           #!/usr/bin/python3
-          # "Acerca de este ordenador" de DartzOS
+          # "About This Mac" for DartzOS
           import os, re, subprocess, math
           import gi
           gi.require_version("Gtk", "3.0")
@@ -735,17 +784,18 @@ jobs:
               except Exception: return ""
 
           MODELOS = {
-              "MacBookPro11,1": ("MacBook Pro", "Retina, 13 pulgadas, finales de 2013"),
-              "MacBookPro12,1": ("MacBook Pro", "Retina, 13 pulgadas, principios de 2015"),
-              "MacBookPro11,4": ("MacBook Pro", "Retina, 15 pulgadas, mediados de 2015"),
-              "MacBookPro13,1": ("MacBook Pro", "13 pulgadas, 2016"),
-              "MacBookAir7,2":  ("MacBook Air", "13 pulgadas, principios de 2015"),
-              "MacBookAir7,1":  ("MacBook Air", "11 pulgadas, principios de 2015"),
+              "MacBookPro11,1": ("MacBook Pro", "Retina, 13-inch, Late 2013"),
+              "MacBookPro12,1": ("MacBook Pro", "Retina, 13-inch, Early 2015"),
+              "MacBookPro11,4": ("MacBook Pro", "Retina, 15-inch, Mid 2015"),
+              "MacBookPro13,1": ("MacBook Pro", "13-inch, 2016"),
+              "MacBookAir7,2":  ("MacBook Air", "13-inch, Early 2015"),
+              "MacBookAir7,1":  ("MacBook Air", "11-inch, Early 2015"),
           }
           prod = leer("/sys/class/dmi/id/product_name")
           marca = leer("/sys/class/dmi/id/sys_vendor")
-          nombre, sub = MODELOS.get(prod, (prod or "Ordenador", marca))
-          if prod.startswith("MacBook") and prod not in MODELOS:
+          es_mac = prod.startswith("MacBook")
+          nombre, sub = MODELOS.get(prod, (prod or "Computer", marca))
+          if es_mac and prod not in MODELOS:
               nombre, sub = re.sub(r"\d.*", "", prod).replace("MacBookPro", "MacBook Pro").replace("MacBookAir", "MacBook Air"), prod
 
           cpu = ""; nucleos = ""
@@ -754,7 +804,7 @@ jobs:
               if l.startswith("cpu cores") and not nucleos: nucleos = l.split(":", 1)[1].strip()
           ghz = re.search(r"@ *([\d.]+)GHz", cpu)
           cpu_c = re.sub(r"\((R|TM)\)|CPU|@.*", "", cpu).replace("  ", " ").strip()
-          cpu_txt = (f"{ghz.group(1).replace('.', ',')} GHz " if ghz else "") + (f"{cpu_c}, {nucleos} núcleos" if nucleos else cpu_c)
+          cpu_txt = (f"{ghz.group(1)} GHz " if ghz else "") + (f"{cpu_c}, {nucleos} cores" if nucleos else cpu_c)
 
           gpu = ""
           for l in sh("lspci").splitlines():
@@ -765,11 +815,11 @@ jobs:
           mem_kb = int((re.search(r"MemTotal:\s+(\d+)", leer("/proc/meminfo")) or [0, "0"])[1])
           mem = f"{max(1, round(mem_kb / 1024 / 1024))} GB"
 
-          disco = "Memoria USB DartzOS"
+          disco = "DartzOS USB drive"
           for l in sh("lsblk", "-rpno", "NAME,TYPE,LABEL,SIZE,MODEL").splitlines():
               p = l.split()
               if len(p) >= 4 and p[1] == "disk" and p[2] == "DartzOS":
-                  disco = f"Memoria USB DartzOS ({p[3].replace('G', ' GB')})"; break
+                  disco = f"DartzOS USB drive ({p[3].replace('G', ' GB')})"; break
 
           os_rel = dict(re.findall(r'^(\w+)="?([^"\n]*)"?', leer("/etc/os-release"), re.M))
           sistema = os_rel.get("PRETTY_NAME", "DartzOS")
@@ -788,7 +838,8 @@ jobs:
           prov = Gtk.CssProvider(); prov.load_from_data(CSS)
           Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov, 800)
 
-          w = Gtk.Window(title="Acerca de este ordenador")
+          titulo = "About This Mac" if es_mac else "About This Computer"
+          w = Gtk.Window(title=titulo)
           w.set_resizable(False); w.set_position(Gtk.WindowPosition.CENTER); w.connect("destroy", Gtk.main_quit)
           caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=36)
           caja.get_style_context().add_class("fondo"); w.add(caja)
@@ -802,18 +853,18 @@ jobs:
               l = Gtk.Label(label=texto); l.get_style_context().add_class(clase); l.set_margin_bottom(mb); caja.pack_start(l, False, False, 0)
 
           g = Gtk.Grid(column_spacing=12, row_spacing=6, halign=Gtk.Align.CENTER); caja.pack_start(g, False, False, 0)
-          filas = [("Procesador", cpu_txt), ("Gráficos", gpu or "—"), ("Memoria", mem), ("Disco de arranque", disco), ("Sistema", sistema)]
+          filas = [("Processor", cpu_txt), ("Graphics", gpu or "—"), ("Memory", mem), ("Startup Disk", disco), ("System", sistema)]
           for i, (k, v) in enumerate(filas):
               a = Gtk.Label(label=k, xalign=1); a.get_style_context().add_class("clave")
               b = Gtk.Label(label=v, xalign=0); b.get_style_context().add_class("valor"); b.set_line_wrap(True); b.set_max_width_chars(34)
               b.set_selectable(True)
               g.attach(a, 0, i, 1, 1); g.attach(b, 1, i, 1, 1)
 
-          bt = Gtk.Button(label="Más información…", halign=Gtk.Align.CENTER, margin_top=22)
+          bt = Gtk.Button(label="More Info…", halign=Gtk.Align.CENTER, margin_top=22)
           bt.get_style_context().add_class("mas")
-          bt.connect("clicked", lambda *_: subprocess.Popen(["xfce4-terminal", "--hold", "--title=Información del sistema", "-x", "fastfetch"]))
+          bt.connect("clicked", lambda *_: subprocess.Popen(["xfce4-terminal", "--hold", "--title=System Information", "-x", "fastfetch"]))
           caja.pack_start(bt, False, False, 0)
-          pie = Gtk.Label(label="DartzOS · hecho por Alex 🐶", margin_top=18); pie.get_style_context().add_class("pie")
+          pie = Gtk.Label(label="DartzOS · made by Alex \U0001f436", margin_top=18); pie.get_style_context().add_class("pie")
           caja.pack_start(pie, False, False, 0)
           w.show_all()
           Gtk.main()
@@ -888,11 +939,53 @@ jobs:
           GLib.timeout_add(50, mirar)
           Gtk.main()
           DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-atajos")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-atajos" <<'DZ_FIN'
+          #!/bin/bash
+          # DartzOS keyboard shortcuts — Windows style.
+          #   Switch windows: Alt+Tab   ·   Close: Alt+F4   ·   Copy/paste: Ctrl (native)
+          #   App menu: Super (⌘/Win) + Space   ·   Files: Super+E   ·   Lock: Ctrl+Super+L
+          # Safe to run anytime: it removes the old Mac (⌘) shortcuts and sets the new ones.
+          K="xfce4-keyboard-shortcuts"
+          set_(){ xfconf-query -c "$K" -p "$1" -n -t string -s "$2" 2>/dev/null || xfconf-query -c "$K" -p "$1" -s "$2" 2>/dev/null; }
+          del_(){ xfconf-query -c "$K" -p "$1" -r 2>/dev/null; }
+
+          # --- remove the old ⌘ (Super) remaps ---
+          for L in c v x a z f s w n; do del_ "/commands/custom/<Super>$L"; done
+          del_ "/xfwm4/custom/<Super>q"
+          del_ "/xfwm4/custom/<Super>m"
+          del_ "/xfwm4/custom/<Primary><Super>f"
+          for T in 3 numbersign periodcentered 4 dollar 5 percent; do
+            del_ "/commands/custom/<Shift><Super>$T"
+            del_ "/commands/custom/<Primary><Shift><Super>$T"
+          done
+
+          # --- window switching: Alt+Tab (PCs) AND Super/⌘+Tab (works on the Mac too) ---
+          set_ "/xfwm4/custom/<Alt>Tab" "cycle_windows_key"
+          set_ "/xfwm4/custom/<Alt><Shift>Tab" "cycle_reverse_windows_key"
+          set_ "/xfwm4/custom/<Super>Tab" "cycle_windows_key"
+          set_ "/xfwm4/custom/<Super><Shift>Tab" "cycle_reverse_windows_key"
+          # --- close / show desktop ---
+          set_ "/xfwm4/custom/<Alt>F4" "close_window_key"
+          set_ "/xfwm4/custom/<Super>d" "show_desktop_key"
+
+          # --- app launcher and handy keys (Super = the ⌘ / Windows key) ---
+          set_ "/commands/custom/<Super>space" "xfce4-popup-whiskermenu"
+          set_ "/commands/custom/<Super>e" "thunar"
+          set_ "/commands/custom/<Super>t" "xfce4-terminal"
+          set_ "/commands/custom/<Primary><Super>l" "xflock4"
+
+          # --- screenshots on the Print key (Windows style) ---
+          set_ "/commands/custom/Print" "dartz-captura completa"
+          set_ "/commands/custom/<Shift>Print" "dartz-captura zona"
+          set_ "/commands/custom/<Alt>Print" "dartz-captura ventana"
+          exit 0
+          DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-bienvenida")"
           cat > "config/includes.chroot/usr/local/bin/dartz-bienvenida" <<'DZ_FIN'
           #!/bin/bash
-          # Asistente de bienvenida de DartzOS: crea tu usuario (y opcionalmente instala Google Chrome).
-          # Solo se ejecuta en el usuario interno "dartz" del USB y solo hasta que creas tu usuario.
+          # DartzOS welcome assistant: creates your user (and optionally installs Google Chrome).
+          # Runs only on the USB's internal "dartz" user, and only until you create your user.
           MARCA=/var/lib/dartzos/usuario-creado
           [ -d /run/live ] || exit 0
           [ "$(id -un)" = "dartz" ] || exit 0
@@ -902,26 +995,26 @@ jobs:
             sudo grep -rl '^autologin-user' /etc/lightdm/lightdm.conf.d 2>/dev/null | xargs -r sudo sed -i -E 's/^(autologin-user)/#\1/'
             printf '[Seat:*]\ngreeter-hide-users=false\nuser-session=xfce\n' | sudo tee /etc/lightdm/lightdm.conf.d/90-dartzos.conf >/dev/null
           }
-          # Si ya creaste tu usuario y aun asi entra solo "dartz", volvemos a la pantalla de contrasena
+          # If you already created your user but it still logs in as "dartz", go back to the password screen
           if [ -f "$MARCA" ]; then sin_autologin; sudo systemctl restart lightdm; exit 0; fi
           sleep 5
-          T="Bienvenido a DartzOS"
-          zenity --info --title="$T" --width=460 --ok-label="Empezar" \
-            --text="<big><b>¡Hola! 🐶</b></big>\n\nVamos a preparar DartzOS para ti:\n\n  1. Crear tu usuario y tu contraseña\n  2. Instalar Google Chrome (si tienes internet)\n\nTodo se guarda en el USB." || exit 0
+          T="Welcome to DartzOS"
+          zenity --info --title="$T" --width=460 --ok-label="Start" \
+            --text="<big><b>Hi! 🐶</b></big>\n\nLet's set up DartzOS for you:\n\n  1. Create your user and password\n  2. Install Google Chrome (if you have internet)\n\nEverything is saved on the USB." || exit 0
 
-          # ¿Tiene una copia de seguridad de otro DartzOS? Entonces se recupera todo y listo
+          # Does it have a backup from another DartzOS? Then restore everything and we're done
           COPIA=$(sudo /usr/local/sbin/dartz-copia buscar 2>/dev/null)
           if [ -n "$COPIA" ]; then
-            zenity --question --title="$T" --width=470 --ok-label="Sí, recuperar todo" --cancel-label="No, empezar de cero" \
-              --text="<big><b>¡He encontrado tu copia de seguridad! 🐶</b></big>\n\n<tt>$(basename "$COPIA")</tt>\n\n¿Recupero tu cuenta, tus archivos, tus apps y tus redes WiFi?" || COPIA=""
-          elif zenity --question --title="$T" --width=470 --ok-label="Sí, recuperar mi copia" --cancel-label="No, empezar de cero" \
-             --text="<b>¿Tienes una copia de seguridad de DartzOS?</b>\n\n(La que se hace con <tt>sudo dartz-copia guardar</tt>.)\nSe recuperan tu cuenta, tu contraseña, tus archivos, tus apps y tus redes WiFi."; then
-            zenity --info --width=460 --text="Elige el archivo <b>DartzOS-copia-….tar.zst</b>.\n\nSi está en otro disco (por ejemplo BOOTCAMP), ábrelo en la lista de la izquierda.\nSi la copia está troceada, elige el que termina en <b>.parte-00</b>."
-            COPIA=$(zenity --file-selection --title="Tu copia de DartzOS" --file-filter="Copias de DartzOS | DartzOS-copia-*") || COPIA=""
+            zenity --question --title="$T" --width=470 --ok-label="Yes, restore everything" --cancel-label="No, start fresh" \
+              --text="<big><b>I found your backup! 🐶</b></big>\n\n<tt>$(basename "$COPIA")</tt>\n\nShall I restore your account, your files, your apps and your WiFi networks?" || COPIA=""
+          elif zenity --question --title="$T" --width=470 --ok-label="Yes, restore my backup" --cancel-label="No, start fresh" \
+             --text="<b>Do you have a DartzOS backup?</b>\n\n(The one made with <tt>sudo dartz-copia guardar</tt>.)\nIt restores your account, your password, your files, your apps and your WiFi networks."; then
+            zenity --info --width=460 --text="Choose the file <b>DartzOS-copia-….tar.zst</b>.\n\nIf it's on another disk (for example BOOTCAMP), open it in the list on the left.\nIf the backup is split, choose the one ending in <b>.parte-00</b>."
+            COPIA=$(zenity --file-selection --title="Your DartzOS backup" --file-filter="DartzOS backups | DartzOS-copia-*") || COPIA=""
           fi
           if [ -n "$COPIA" ]; then
             if true; then
-              sudo /usr/local/sbin/dartz-copia restaurar "$COPIA" | zenity --progress --title="Recuperando tu DartzOS" --width=460 --auto-close --no-cancel
+              sudo /usr/local/sbin/dartz-copia restaurar "$COPIA" | zenity --progress --title="Restoring your DartzOS" --width=460 --auto-close --no-cancel
               U2=$(ls -1 /home | grep -vx dartz | head -1)
               if [ -n "$U2" ] && id "$U2" >/dev/null 2>&1; then
                 sin_autologin
@@ -929,41 +1022,41 @@ jobs:
                 printf '[User]\nSystemAccount=true\n' | sudo tee /var/lib/AccountsService/users/dartz >/dev/null
                 sudo mkdir -p /var/lib/dartzos && sudo touch "$MARCA"
                 sudo passwd -l dartz >/dev/null 2>&1
-                zenity --info --title="$T" --width=440 --ok-label="Entrar" \
-                  --text="<big><b>¡Todo recuperado! 🎉</b></big>\n\nEntra con tu usuario <b>$U2</b> y tu contraseña de siempre."
+                zenity --info --title="$T" --width=440 --ok-label="Log in" \
+                  --text="<big><b>Everything restored! 🎉</b></big>\n\nLog in with your user <b>$U2</b> and your usual password."
                 sudo systemctl restart lightdm; exit 0
               fi
-              zenity --error --width=420 --text="No se pudo recuperar la copia. Vamos a crear un usuario nuevo."
+              zenity --error --width=420 --text="The backup couldn't be restored. Let's create a new user."
             fi
           fi
 
           while true; do
-            DATOS=$(zenity --forms --title="Crea tu usuario" --width=460 --separator="|" \
-              --text="Con esto entrarás en DartzOS cada vez que lo enciendas." \
-              --add-entry="Tu nombre" --add-entry="Usuario (minúsculas, sin espacios)" \
-              --add-password="Contraseña" --add-password="Repite la contraseña") || exit 0
+            DATOS=$(zenity --forms --title="Create your user" --width=460 --separator="|" \
+              --text="You'll use this to log in to DartzOS every time you turn it on." \
+              --add-entry="Your name" --add-entry="Username (lowercase, no spaces)" \
+              --add-password="Password" --add-password="Repeat the password") || exit 0
             IFS='|' read -r NOMBRE USUARIO P1 P2 <<< "$DATOS"
             USUARIO=$(printf '%s' "$USUARIO" | tr 'A-Z' 'a-z')
             if ! [[ "$USUARIO" =~ ^[a-z][a-z0-9_-]{1,30}$ ]]; then
-              zenity --error --width=400 --text="El usuario solo puede tener letras minúsculas, números, - y _, y tiene que empezar por una letra."; continue; fi
+              zenity --error --width=400 --text="The username can only have lowercase letters, numbers, - and _, and must start with a letter."; continue; fi
             if [ "$USUARIO" = dartz ] || [ "$USUARIO" = root ] || id "$USUARIO" >/dev/null 2>&1; then
-              zenity --error --width=400 --text="Ese usuario no se puede usar. Elige otro."; continue; fi
-            if [ ${#P1} -lt 4 ]; then zenity --error --width=400 --text="La contraseña tiene que tener al menos 4 caracteres."; continue; fi
-            if [ "$P1" != "$P2" ]; then zenity --error --width=400 --text="Las contraseñas no coinciden."; continue; fi
+              zenity --error --width=400 --text="That username can't be used. Choose another one."; continue; fi
+            if [ ${#P1} -lt 4 ]; then zenity --error --width=400 --text="The password must be at least 4 characters."; continue; fi
+            if [ "$P1" != "$P2" ]; then zenity --error --width=400 --text="The passwords don't match."; continue; fi
             [ -z "$NOMBRE" ] && NOMBRE="$USUARIO"
             break
           done
 
           (
-          echo "10"; echo "# Creando tu usuario..."
+          echo "10"; echo "# Creating your user..."
           sudo useradd -m -s /bin/bash -c "$NOMBRE" "$USUARIO"
           printf '%s:%s\n' "$USUARIO" "$P1" | sudo chpasswd
           for g in sudo audio video plugdev netdev bluetooth lpadmin scanner users input; do
             getent group $g >/dev/null && sudo usermod -aG $g "$USUARIO"
           done
-          # Que las redes WiFi guardadas sirvan para todos los usuarios
+          # Make saved WiFi networks work for all users
           sudo sed -i '/^permissions=/d' /etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null
-          echo "60"; echo "# Activando el inicio con contraseña..."
+          echo "60"; echo "# Turning on password login..."
           sin_autologin
           sudo mkdir -p /var/lib/AccountsService/users /var/lib/AccountsService/icons
           printf '[User]\nSystemAccount=true\n' | sudo tee /var/lib/AccountsService/users/dartz >/dev/null
@@ -972,74 +1065,139 @@ jobs:
           echo "100"
           ) | zenity --progress --title="$T" --width=420 --auto-close --no-cancel
 
-          if zenity --question --title="Google Chrome" --width=440 --ok-label="Instalar Chrome" --cancel-label="Más tarde" \
-             --text="¿Quieres instalar <b>Google Chrome</b> ahora?\n\nNecesitas internet: conéctate al WiFi (arriba a la derecha) antes de pulsar Instalar.\n\nSi no, puedes hacerlo luego desde el menú → <i>Instalar Google Chrome</i>."; then
-            sudo /usr/local/sbin/dartz-instalar-chrome "$USUARIO" | zenity --progress --pulsate --title="Instalando Google Chrome" --width=420 --auto-close --no-cancel \
-              --text="Descargando Chrome... (puede tardar unos minutos)"
+          if zenity --question --title="Google Chrome" --width=440 --ok-label="Install Chrome" --cancel-label="Later" \
+             --text="Do you want to install <b>Google Chrome</b> now?\n\nYou need internet: connect to WiFi (top right) before clicking Install.\n\nOtherwise, you can do it later from the menu → <i>Install Google Chrome</i>."; then
+            sudo /usr/local/sbin/dartz-instalar-chrome "$USUARIO" | zenity --progress --pulsate --title="Installing Google Chrome" --width=420 --auto-close --no-cancel \
+              --text="Downloading Chrome... (may take a few minutes)"
             if command -v google-chrome >/dev/null; then
-              zenity --info --width=380 --text="✅ Google Chrome instalado."
+              zenity --info --width=380 --text="✅ Google Chrome installed."
             else
-              zenity --warning --width=420 --text="No se pudo instalar Chrome (¿hay internet?).\nPrueba luego desde el menú → Instalar Google Chrome."
+              zenity --warning --width=420 --text="Chrome couldn't be installed (is there internet?).\nTry later from the menu → Install Google Chrome."
             fi
           fi
 
           sudo mkdir -p /var/lib/dartzos && sudo touch "$MARCA"
           sudo passwd -l dartz >/dev/null 2>&1
-          zenity --info --title="$T" --width=440 --ok-label="Entrar" \
-            --text="<big><b>¡Listo, $NOMBRE! 🎉</b></big>\n\nA partir de ahora DartzOS te pedirá tu contraseña al encender y al abrir la tapa.\n\nAhora se cerrará esta sesión y entrarás con tu usuario."
+          zenity --info --title="$T" --width=440 --ok-label="Log in" \
+            --text="<big><b>All set, $NOMBRE! 🎉</b></big>\n\nFrom now on DartzOS will ask for your password when you turn it on and when you open the lid.\n\nThis session will now close and you'll log in with your user."
           sudo systemctl restart lightdm
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-bluetooth")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-bluetooth" <<'DZ_FIN'
+          #!/bin/bash
+          # Remembers whether you left Bluetooth OFF, so it stays off after a reboot.
+          #   dartz-bluetooth aplicar   -> apply the saved state (runs automatically at login)
+          # If you never turned it off, this does nothing (Bluetooth works as usual).
+          M="$HOME/.config/dartzos-bluetooth"
+          command -v bluetoothctl >/dev/null 2>&1 || exit 0
+          case "${1:-aplicar}" in
+            aplicar|apply)
+              if [ "$(cat "$M" 2>/dev/null)" = off ]; then
+                bluetoothctl power off >/dev/null 2>&1
+              fi
+              ;;
+          esac
+          exit 0
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-cafe")"
           cat > "config/includes.chroot/usr/local/bin/dartz-cafe" <<'DZ_FIN'
           #!/bin/bash
-          # Interruptor de "café": activa o desactiva que el ordenador no se duerma
+          # "Awake" switch: turns on/off keeping the computer from sleeping
           PID="$XDG_RUNTIME_DIR/dartz-cafe.pid"
           if [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then
             kill "$(cat "$PID")"; rm -f "$PID"
-            notify-send -i dartzos "Café apagado" "DartzOS volverá a dormirse normalmente."
+            notify-send -i dartzos "Awake off" "DartzOS will sleep normally again."
           else
-            systemd-inhibit --what=idle:sleep:handle-lid-switch --who=DartzOS --why="Café" sleep infinity &
+            systemd-inhibit --what=idle:sleep:handle-lid-switch --who=DartzOS --why="Awake" sleep infinity &
             echo $! > "$PID"
-            notify-send -i dartzos "☕ Café encendido" "DartzOS no se dormirá, ni al cerrar la tapa. Vuelve a pulsar para apagarlo."
+            notify-send -i dartzos "☕ Awake on" "DartzOS won't sleep, not even when you close the lid. Press again to turn it off."
           fi
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-captura")"
           cat > "config/includes.chroot/usr/local/bin/dartz-captura" <<'DZ_FIN'
           #!/bin/bash
-          # Capturas de pantalla como en el Mac, sin abrir ninguna ventana:
-          #   ⌘⇧3 pantalla entera · ⌘⇧4 zona · ⌘⇧5 ventana · con Ctrl ademas -> se copia (no se guarda)
-          # Se guardan en el Escritorio como "Captura 2026-11-16 a las 22.46.12.png"
+          # Screenshots like on the Mac, without opening any window:
+          #   ⌘⇧3 whole screen · ⌘⇧4 area · ⌘⇧5 window · with Ctrl too -> copied (not saved)
+          # Saved to the Desktop as "Screenshot 2026-11-16 at 22.46.12.png"
           MODO="${1:-completa}"; COPIAR="${2:-}"
-          DIR=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$DIR" ] && [ "$DIR" != "$HOME" ] || DIR="$HOME/Escritorio"
+          DIR=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$DIR" ] && [ "$DIR" != "$HOME" ] || DIR="$HOME/Desktop"
           mkdir -p "$DIR"
-          F="$DIR/Captura $(date +%Y-%m-%d) a las $(date +%H.%M.%S).png"
+          F="$DIR/Screenshot $(date +%Y-%m-%d) at $(date +%H.%M.%S).png"
           case "$MODO" in
-            zona)    OPC=(-s -u -b 2 -c 0.16,0.6,1,0.9 -d 0.3) ;;   # -d: espera a que se quite el marco azul
+            zona)    OPC=(-s -u -b 2 -c 0.16,0.6,1,0.9 -d 0.3) ;;   # -d: wait for the blue frame to disappear
             ventana) OPC=(-i "$(xdotool getactivewindow)") ;;
             *)       OPC=() ;;
           esac
           TMP=$(mktemp --suffix=.png)
-          if ! maim "${OPC[@]}" "$TMP" 2>/dev/null; then rm -f "$TMP"; exit 0; fi   # Esc = cancelar
+          if ! maim "${OPC[@]}" "$TMP" 2>/dev/null; then rm -f "$TMP"; exit 0; fi   # Esc = cancel
           if [ "$COPIAR" = copiar ]; then
             xclip -selection clipboard -t image/png -i "$TMP"; rm -f "$TMP"
-            notify-send -i camera-photo -t 2000 "Captura copiada" "Pégala con ⌘V"
+            notify-send -i camera-photo -t 2000 "Screenshot copied" "Paste it with ⌘V"
           else
             mv "$TMP" "$F"
-            notify-send -i "$F" -t 3000 "Captura guardada" "En el Escritorio: $(basename "$F")"
+            notify-send -i "$F" -t 3000 "Screenshot saved" "On the Desktop: $(basename "$F")"
           fi
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-color")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-color" <<'DZ_FIN'
+          #!/bin/bash
+          # DartzOS Accent Color: tints small UI details (selection, switches, sliders, progress bars).
+          #   dartz-color          -> pick a color
+          #   dartz-color remove   -> back to the default blue
+          CSS="$HOME/.config/gtk-3.0/gtk.css"
+          MS="DARTZ-ACCENT-START"
+          ME="DARTZ-ACCENT-END"
+          mkdir -p "$HOME/.config/gtk-3.0"; touch "$CSS"
+
+          quitar() {
+            [ -f "$CSS" ] || return
+            awk -v s="$MS" -v e="$ME" '
+              index($0,s){skip=1}
+              !skip{print}
+              index($0,e){skip=0}
+            ' "$CSS" > "$CSS.tmp" && mv "$CSS.tmp" "$CSS"
+          }
+
+          if [ "$1" = remove ] || [ "$1" = quitar ]; then
+            quitar
+            notify-send -i preferences-desktop-theme "Accent color" "Back to the default blue. Reopen your apps to see it." 2>/dev/null
+            exit 0
+          fi
+
+          C=$(zenity --color-selection --title="Accent color" --show-palette 2>/dev/null) || exit 0
+          if [[ "$C" == rgb* ]]; then
+            IFS='(),' read -r _ r g b _ <<< "$C"
+            HEX=$(printf '#%02x%02x%02x' "$r" "$g" "$b")
+          else
+            HEX="$C"
+          fi
+
+          quitar
+          cat >> "$CSS" <<EOF
+          /* $MS */
+          @define-color dartz_accent $HEX;
+          selection, *:selected, *:selected:focus { background-color: $HEX; }
+          check:checked, radio:checked { background-color: $HEX; border-color: $HEX; }
+          switch:checked { background-color: $HEX; }
+          progressbar progress, levelbar block.filled { background-color: $HEX; }
+          scale highlight { background-color: $HEX; }
+          entry:focus, textview text:focus { border-color: $HEX; }
+          /* $ME */
+          EOF
+          notify-send -i preferences-desktop-theme "Accent color" "Color applied. Reopen your apps to see it everywhere." 2>/dev/null
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-control")"
           cat > "config/includes.chroot/usr/local/bin/dartz-control" <<'DZ_FIN'
           #!/usr/bin/python3
-          # Centro de control de DartzOS (como el de macOS): wifi, bluetooth, no molestar,
-          # brillo, volumen y musica. Se abre/cierra con el icono de la barra de arriba.
-          import os, sys, signal, subprocess, shutil
+          # DartzOS Control Center (like macOS): wifi, bluetooth, do not disturb,
+          # brightness, volume and music. Opens/closes from the icon in the top bar.
+          import os, sys, signal, subprocess, shutil, threading
           import gi
           gi.require_version("Gtk", "3.0")
           from gi.repository import Gtk, Gdk, GLib
 
           PID = f"/tmp/dartz-control-{os.getuid()}.pid"
-          try:  # segundo clic en el icono = cerrar
+          try:  # second click on the icon = close
               old = int(open(PID).read())
               os.kill(old, signal.SIGTERM)
               os.remove(PID)
@@ -1050,7 +1208,7 @@ jobs:
 
           def sh(*cmd):
               try:
-                  return subprocess.run(cmd, capture_output=True, text=True, timeout=3).stdout.strip()
+                  return subprocess.run(cmd, capture_output=True, text=True, timeout=2).stdout.strip()
               except Exception:
                   return ""
           def run(*cmd):
@@ -1098,26 +1256,30 @@ jobs:
                   self.add(panel)
 
                   fila = Gtk.Box(spacing=10); panel.pack_start(fila, False, False, 0)
-                  # Red: wifi y bluetooth
+                  # Network: wifi and bluetooth
                   red = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
                   red.get_style_context().add_class("tile"); fila.pack_start(red, True, True, 0)
                   self.b_wifi, self.l_wifi = self.interruptor(red, "network-wireless-symbolic", "Wi‑Fi", self.wifi_cambiar)
                   self.b_bt, self.l_bt = self.interruptor(red, "bluetooth-active-symbolic", "Bluetooth", self.bt_cambiar)
-                  # Derecha: no molestar + accesos
+                  # Right: do not disturb + shortcuts
                   der = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); fila.pack_start(der, True, True, 0)
-                  self.b_dnd = self.cuadro("weather-clear-night-symbolic", "No molestar", self.dnd_cambiar)
+                  self.b_dnd = self.cuadro("weather-clear-night-symbolic", "Do Not Disturb", self.dnd_cambiar)
                   der.pack_start(self.b_dnd, True, True, 0)
                   pequenos = Gtk.Box(spacing=10, homogeneous=True); der.pack_start(pequenos, True, True, 0)
-                  pequenos.pack_start(self.cuadro("camera-photo-symbolic", "Captura",
+                  pequenos.pack_start(self.cuadro("camera-photo-symbolic", "Screenshot",
                                       lambda b: (self.salir(), run("dartz-captura", "zona"))), True, True, 0)
-                  self.b_cafe = self.cuadro("weather-few-clouds-symbolic", "Café", self.cafe_cambiar)
+                  self.b_cafe = self.cuadro("weather-few-clouds-symbolic", "Awake", self.cafe_cambiar)
                   pequenos.pack_start(self.b_cafe, True, True, 0)
+                  self.b_noche = self.cuadro("night-light-symbolic", "Night", self.noche_cambiar)
+                  pequenos.pack_start(self.b_noche, True, True, 0)
+                  self.b_perf = self.cuadro("power-profile-performance-symbolic", "Turbo", self.perf_cambiar)
+                  pequenos.pack_start(self.b_perf, True, True, 0)
 
-                  # Pantalla
-                  self.s_brillo = self.deslizador(panel, "Pantalla", "display-brightness-symbolic", self.brillo_poner)
-                  # Sonido
-                  self.s_vol = self.deslizador(panel, "Sonido", "audio-volume-high-symbolic", self.vol_poner, self.vol_silenciar)
-                  # Musica
+                  # Display
+                  self.s_brillo = self.deslizador(panel, "Display", "display-brightness-symbolic", self.brillo_poner)
+                  # Sound
+                  self.s_vol = self.deslizador(panel, "Sound", "audio-volume-high-symbolic", self.vol_poner, self.vol_silenciar)
+                  # Music
                   mus = Gtk.Box(spacing=10); mus.get_style_context().add_class("tile"); panel.pack_start(mus, False, False, 0)
                   ic = Gtk.Image.new_from_icon_name("audio-x-generic-symbolic", Gtk.IconSize.DND); mus.pack_start(ic, False, False, 0)
                   tx = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
@@ -1140,7 +1302,7 @@ jobs:
                   self.present()
                   GLib.timeout_add_seconds(2, self.leer)
 
-              # --- piezas
+              # --- pieces
               def interruptor(self, caja, icono, nombre, accion):
                   f = Gtk.Box(spacing=10); caja.pack_start(f, False, False, 0)
                   b = Gtk.Button(); b.set_image(Gtk.Image.new_from_icon_name(icono, Gtk.IconSize.MENU))
@@ -1174,56 +1336,101 @@ jobs:
                   s._icono = b
                   return s
 
-              # --- estado
+              # --- state
               def leer(self):
-                  self._leyendo = True
-                  on = sh("nmcli", "radio", "wifi") == "enabled"
-                  self.marcar(self.b_wifi, on)
-                  red = ""
-                  for l in sh("nmcli", "-t", "-f", "active,ssid", "dev", "wifi").splitlines():
-                      if l.startswith("yes:"): red = l[4:]; break
-                  self.l_wifi.set_text(red if on and red else ("Activado" if on else "Desactivado"))
-                  if shutil.which("bluetoothctl"):
-                      bt = "Powered: yes" in sh("bluetoothctl", "show")
-                      self.marcar(self.b_bt, bt); self.l_bt.set_text("Activado" if bt else "Desactivado")
-                  else:
-                      self.l_bt.set_text("No disponible")
-                  dnd = sh("xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb") == "true"
-                  self.marcar(self.b_dnd, dnd)
-                  self.marcar(self.b_cafe, os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "dartz-cafe.pid")))
-                  try:
-                      act, mx = int(sh("brightnessctl", "g")), int(sh("brightnessctl", "m"))
-                      self.s_brillo.set_value(round(act * 100 / mx))
-                  except Exception:
-                      pass
-                  v = sh("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")   # "Volume: 0.40 [MUTED]"
-                  try:
-                      self.s_vol.set_value(round(float(v.split()[1]) * 100))
-                  except Exception:
-                      pass
-                  self.s_vol._icono.set_image(Gtk.Image.new_from_icon_name(
-                      "audio-volume-muted-symbolic" if "MUTED" in v else "audio-volume-high-symbolic", Gtk.IconSize.MENU))
-                  t = sh("playerctl", "metadata", "--format", "{{title}}|{{artist}}")
-                  tema, _, art = t.partition("|")
-                  self.l_tema.set_text(tema or "Música"); self.l_artista.set_text(art or ("Nada sonando" if not tema else ""))
-                  self._leyendo = False
+                  # Gather state in a background thread so the window never freezes.
+                  if getattr(self, "_cargando", False):
+                      return True
+                  self._cargando = True
+                  threading.Thread(target=self._leer_worker, daemon=True).start()
                   return True
+              def _leer_worker(self):
+                  d = {}
+                  try:
+                      d["wifi_on"] = sh("nmcli", "radio", "wifi") == "enabled"
+                      name = ""
+                      for l in sh("nmcli", "-t", "-f", "active,ssid", "dev", "wifi").splitlines():
+                          if l.startswith("yes:"): name = l[4:]; break
+                      d["wifi_name"] = name
+                      if shutil.which("bluetoothctl"):
+                          d["bt_avail"] = True
+                          d["bt_on"] = "Powered: yes" in sh("bluetoothctl", "show")
+                      else:
+                          d["bt_avail"] = False; d["bt_on"] = False
+                      d["dnd"] = sh("xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb") == "true"
+                      try:
+                          act, mx = int(sh("brightnessctl", "g")), int(sh("brightnessctl", "m"))
+                          d["bri"] = round(act * 100 / mx)
+                      except Exception:
+                          d["bri"] = None
+                      v = sh("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")   # "Volume: 0.40 [MUTED]"
+                      try:
+                          d["vol"] = round(float(v.split()[1]) * 100)
+                      except Exception:
+                          d["vol"] = None
+                      d["muted"] = "MUTED" in v
+                      t = sh("playerctl", "metadata", "--format", "{{title}}|{{artist}}")
+                      tema, _, art = t.partition("|")
+                      d["tema"] = tema; d["art"] = art
+                  except Exception:
+                      pass
+                  GLib.idle_add(self._aplicar, d)
+              def _aplicar(self, d):
+                  self._leyendo = True
+                  try:
+                      self.marcar(self.b_wifi, d.get("wifi_on", False))
+                      self.l_wifi.set_text(d.get("wifi_name") if d.get("wifi_on") and d.get("wifi_name")
+                                           else ("On" if d.get("wifi_on") else "Off"))
+                      if d.get("bt_avail"):
+                          self.marcar(self.b_bt, d.get("bt_on", False))
+                          self.l_bt.set_text("On" if d.get("bt_on") else "Off")
+                      else:
+                          self.l_bt.set_text("Unavailable")
+                      self.marcar(self.b_dnd, d.get("dnd", False))
+                      self.marcar(self.b_cafe, os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "dartz-cafe.pid")))
+                      self.marcar(self.b_noche, os.path.exists(os.path.expanduser("~/.config/dartzos-noche")))
+                      self.marcar(self.b_perf, os.path.exists(os.path.expanduser("~/.config/dartzos-rendimiento")))
+                      if d.get("bri") is not None: self.s_brillo.set_value(d["bri"])
+                      if d.get("vol") is not None: self.s_vol.set_value(d["vol"])
+                      self.s_vol._icono.set_image(Gtk.Image.new_from_icon_name(
+                          "audio-volume-muted-symbolic" if d.get("muted") else "audio-volume-high-symbolic", Gtk.IconSize.MENU))
+                      self.l_tema.set_text(d.get("tema") or "Music")
+                      self.l_artista.set_text(d.get("art") or ("Nothing playing" if not d.get("tema") else ""))
+                  except Exception:
+                      pass
+                  self._leyendo = False
+                  self._cargando = False
+                  return False
               def marcar(self, b, on):
                   c = b.get_style_context(); (c.add_class if on else c.remove_class)("on")
 
-              # --- acciones
+              # --- actions
               def wifi_cambiar(self):
                   run("nmcli", "radio", "wifi", "off" if sh("nmcli", "radio", "wifi") == "enabled" else "on"); GLib.timeout_add(800, self.leer)
               def bt_cambiar(self):
                   if not shutil.which("bluetoothctl"): return
                   on = "Powered: yes" in sh("bluetoothctl", "show")
-                  run("bluetoothctl", "power", "off" if on else "on"); GLib.timeout_add(800, self.leer)
+                  run("bluetoothctl", "power", "off" if on else "on")
+                  # Remember the choice so it survives a reboot
+                  try:
+                      m = os.path.expanduser("~/.config/dartzos-bluetooth")
+                      if on:  # we are turning it OFF
+                          open(m, "w").write("off")
+                      elif os.path.exists(m):  # turning it ON -> forget the "off"
+                          os.remove(m)
+                  except Exception:
+                      pass
+                  GLib.timeout_add(800, self.leer)
               def dnd_cambiar(self, *_):
                   on = sh("xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb") == "true"
                   run("xfconf-query", "-c", "xfce4-notifyd", "-p", "/do-not-disturb", "-n", "-t", "bool", "-s", "false" if on else "true")
                   GLib.timeout_add(300, self.leer)
               def cafe_cambiar(self, *_):
                   run("dartz-cafe"); GLib.timeout_add(600, self.leer)
+              def noche_cambiar(self, *_):
+                  run("dartz-noche"); GLib.timeout_add(300, self.leer)
+              def perf_cambiar(self, *_):
+                  run("dartz-rendimiento"); GLib.timeout_add(500, self.leer)
               def brillo_poner(self, v):
                   run("brightnessctl", "-q", "set", f"{max(v, 3)}%")
               def vol_poner(self, v):
@@ -1364,42 +1571,315 @@ jobs:
               P=$(xdg-user-dir $d 2>/dev/null); [ -n "$P" ] && [ "$P" != "$HOME" ] && mkdir -p "$P" && echo "file://$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$P")" >> "$B"
             done
           fi
+          # Atajos estilo Windows (Alt+Tab, Ctrl para copiar/pegar); sobrescribe cualquier atajo de arriba
+          dartz-atajos 2>/dev/null
           mkdir -p "$HOME/.config" && touch "$MARCA"
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-fondo-diario")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-fondo-diario" <<'DZ_FIN'
+          #!/bin/bash
+          # DartzOS: daily wallpaper from real photos (Bing photo of the day), like Chrome.
+          #   dartz-fondo-diario          -> turn on/off (what the menu button does)
+          #   dartz-fondo-diario now      -> fetch a new photo right now
+          #   dartz-fondo-diario aplicar  -> at login: if on and not done today, fetch one
+          #   dartz-fondo-diario state    -> prints on/off
+          M="$HOME/.config/dartzos-fondo-diario"
+          DIR="$HOME/.local/share/dartzos"
+          IMG="$DIR/fondo-diario.jpg"
+          STAMP="$DIR/fondo-diario.fecha"
+          U="$HOME/.config/systemd/user"
+
+          set_wall(){
+            local img="$1"
+            for Mo in $(xrandr --listmonitors 2>/dev/null | awk 'NR>1{print $NF}'); do
+              xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor$Mo/workspace0/last-image" -n -t string -s "$img" 2>/dev/null
+              xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor$Mo/workspace0/image-style" -n -t int -s 5 2>/dev/null
+            done
+            for P in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep last-image); do
+              xfconf-query -c xfce4-desktop -p "$P" -s "$img" 2>/dev/null
+            done
+          }
+
+          fetch_now(){
+            command -v curl >/dev/null 2>&1 || return 1
+            mkdir -p "$DIR"
+            local url
+            url=$(curl -fsS --max-time 15 "https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US" \
+                  | grep -o '"url":"[^"]*"' | head -1 | sed -e 's/.*"url":"//' -e 's/"$//' -e 's/\\//g')
+            [ -n "$url" ] || return 1
+            case "$url" in /*) url="https://www.bing.com$url";; esac
+            curl -fsS --max-time 40 -o "$IMG.tmp" "$url" || { rm -f "$IMG.tmp"; return 1; }
+            mv "$IMG.tmp" "$IMG"
+            date +%F > "$STAMP"
+            set_wall "$IMG"
+          }
+
+          enable_timer(){
+            mkdir -p "$U"
+            cat > "$U/dartz-fondo-diario.service" <<'EOF'
+          [Unit]
+          Description=DartzOS daily wallpaper
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/local/bin/dartz-fondo-diario now
+          EOF
+            cat > "$U/dartz-fondo-diario.timer" <<'EOF'
+          [Unit]
+          Description=DartzOS daily wallpaper timer
+          [Timer]
+          OnCalendar=*-*-* 09:00:00
+          Persistent=true
+          [Install]
+          WantedBy=timers.target
+          EOF
+            systemctl --user daemon-reload 2>/dev/null
+            systemctl --user enable --now dartz-fondo-diario.timer 2>/dev/null
+          }
+          disable_timer(){ systemctl --user disable --now dartz-fondo-diario.timer 2>/dev/null; }
+
+          case "${1:-toggle}" in
+            state|estado) [ -e "$M" ] && echo on || echo off ;;
+            now|ahora)
+              fetch_now && notify-send -i preferences-desktop-wallpaper "Wallpaper" "New photo of the day." 2>/dev/null \
+                || notify-send -i dialog-warning "Wallpaper" "Couldn't fetch today's photo (no internet?)." 2>/dev/null
+              ;;
+            aplicar|apply)
+              [ -e "$M" ] || exit 0
+              [ "$(cat "$STAMP" 2>/dev/null)" = "$(date +%F)" ] && exit 0
+              fetch_now
+              ;;
+            on)
+              mkdir -p "$HOME/.config"; touch "$M"; enable_timer
+              if fetch_now; then
+                notify-send -i preferences-desktop-wallpaper "Daily wallpaper on" "A new real photo every day." 2>/dev/null
+              else
+                notify-send -i preferences-desktop-wallpaper "Daily wallpaper on" "It'll update as soon as you're online." 2>/dev/null
+              fi
+              ;;
+            off)
+              rm -f "$M"; disable_timer
+              notify-send -i preferences-desktop-wallpaper "Daily wallpaper off" "Your wallpaper won't change on its own." 2>/dev/null
+              ;;
+            *)
+              if [ -e "$M" ]; then "$0" off; else "$0" on; fi
+              ;;
+          esac
+          exit 0
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-instalar")"
           cat > "config/includes.chroot/usr/local/bin/dartz-instalar" <<'DZ_FIN'
           #!/bin/bash
-          # Abre el instalador de DartzOS (para ponerlo en el disco de un ordenador)
+          # Opens the DartzOS installer (to put it on a computer's disk)
           SQ=$(find /run/live -name filesystem.squashfs 2>/dev/null | head -1)
           if [ -z "$SQ" ]; then
-            zenity --error --text="No encuentro DartzOS. ¿Has arrancado desde el USB?" 2>/dev/null
+            zenity --error --text="Can't find DartzOS. Did you boot from the USB?" 2>/dev/null
             exit 1
           fi
           exec sudo -E sh -c "mkdir -p /run/dartzos && ln -sf '$SQ' /run/dartzos/filesystem.squashfs && calamares"
           DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-noche")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-noche" <<'DZ_FIN'
+          #!/bin/bash
+          # DartzOS: night light (warmer, more amber screen for the evening/night)
+          #   dartz-noche          -> turn on / off
+          #   dartz-noche aplicar  -> re-apply the saved state (when the session starts)
+          #   dartz-noche estado   -> prints on/off
+          MARCA="$HOME/.config/dartzos-noche"
+          CALIDO="1.0:0.68:0.42"
+          NORMAL="1:1:1"
+
+          poner() {
+              for S in $(xrandr --query 2>/dev/null | awk '/ connected/{print $1}'); do
+                  xrandr --output "$S" --gamma "$1" 2>/dev/null
+              done
+          }
+
+          case "${1:-cambiar}" in
+              estado)  [ -e "$MARCA" ] && echo on || echo off ;;
+              aplicar) [ -e "$MARCA" ] && poner "$CALIDO" ;;
+              *)
+                  if [ -e "$MARCA" ]; then
+                      rm -f "$MARCA"; poner "$NORMAL"
+                  else
+                      mkdir -p "$HOME/.config"; touch "$MARCA"; poner "$CALIDO"
+                  fi ;;
+          esac
+          exit 0
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-pantallas")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-pantallas" <<'DZ_FIN'
+          #!/bin/bash
+          # DartzOS Displays / Pantallas — segunda pantalla fácil (DisplayPort o HDMI).
+          #   dartz-pantallas            -> menú (Extender / Duplicar / Ajustar)
+          #   dartz-pantallas extender   -> portátil + externa a la derecha, con fondo en las dos
+          #   dartz-pantallas espejo     -> la misma imagen en las dos
+          #   dartz-pantallas fondo      -> pone el fondo en todas las pantallas (al iniciar sesión)
+          #   dartz-pantallas ajustes    -> abre la ventana de ajustes de pantalla
+
+          internal(){ xrandr 2>/dev/null | awk '/ connected/ && ($1 ~ /eDP|LVDS/){print $1; exit}'; }
+          externals(){ local i; i=$(internal); xrandr 2>/dev/null | awk '/ connected/{print $1}' | grep -v -x "$i"; }
+
+          poner_fondo(){
+            # Copia el fondo que YA usas a las pantallas que no tengan ninguno (p.ej. una externa
+            # recién conectada). NUNCA cambia el fondo de una pantalla que ya tiene uno: así no te
+            # borra el tuyo.
+            local ref p v M prop cur
+            ref=$(for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep last-image); do
+                    v=$(xfconf-query -c xfce4-desktop -p "$p" 2>/dev/null)
+                    if [ -f "$v" ]; then echo "$v"; break; fi
+                  done)
+            [ -n "$ref" ] || return 0   # si no hay ninguno válido todavía, no tocamos nada
+            for M in $(xrandr --listmonitors 2>/dev/null | awk 'NR>1{print $NF}'); do
+              prop="/backdrop/screen0/monitor$M/workspace0/last-image"
+              cur=$(xfconf-query -c xfce4-desktop -p "$prop" 2>/dev/null)
+              [ -f "$cur" ] && continue   # esa pantalla ya tiene fondo: respetarlo
+              xfconf-query -c xfce4-desktop -p "$prop" -n -t string -s "$ref" 2>/dev/null \
+                || xfconf-query -c xfce4-desktop -p "$prop" -s "$ref" 2>/dev/null
+              xfconf-query -c xfce4-desktop -p "/backdrop/screen0/monitor$M/workspace0/image-style" -n -t int -s 5 2>/dev/null
+            done
+          }
+
+          fijar_dock(){
+            command -v plank >/dev/null 2>&1 || return 0
+            dconf write /net/launchpad/plank/docks/dock1/monitor "''" 2>/dev/null
+            dconf write /net/launchpad/plank/docks/dock1/position "'bottom'" 2>/dev/null
+            pkill -x plank 2>/dev/null || killall plank 2>/dev/null; sleep 1; setsid plank >/dev/null 2>&1 &
+          }
+
+          extender(){
+            local INT EXT prev
+            INT=$(internal); [ -n "$INT" ] || INT=$(xrandr 2>/dev/null | awk '/ connected/{print $1; exit}')
+            xrandr --output "$INT" --auto --primary 2>/dev/null
+            prev="$INT"
+            for EXT in $(externals); do
+              xrandr --output "$EXT" --auto --right-of "$prev" 2>/dev/null
+              prev="$EXT"
+            done
+            sleep 1; poner_fondo; fijar_dock
+            notify-send -i preferences-desktop-display "Pantallas" "Extendido. Arrastra ventanas a la otra pantalla." 2>/dev/null
+          }
+
+          espejo(){
+            local INT EXT
+            INT=$(internal); [ -n "$INT" ] || INT=$(xrandr 2>/dev/null | awk '/ connected/{print $1; exit}')
+            for EXT in $(externals); do xrandr --output "$EXT" --auto --same-as "$INT" 2>/dev/null; done
+            sleep 1; poner_fondo; fijar_dock
+            notify-send -i preferences-desktop-display "Pantallas" "Misma imagen en las dos pantallas." 2>/dev/null
+          }
+
+          solo_externa(){
+            local EXT o
+            EXT=$(externals | head -1)
+            if [ -z "$EXT" ]; then
+              notify-send -i dialog-warning "Pantallas" "Conecta una pantalla externa primero." 2>/dev/null; return; fi
+            xrandr --output "$EXT" --auto --primary 2>/dev/null
+            for o in $(xrandr 2>/dev/null | awk '/ connected/{print $1}'); do
+              [ "$o" = "$EXT" ] || xrandr --output "$o" --off 2>/dev/null
+            done
+            sleep 1; poner_fondo; fijar_dock
+            notify-send -i preferences-desktop-display "Pantallas" "Solo la pantalla externa. Ya puedes cerrar la tapa." 2>/dev/null
+          }
+
+          solo_portatil(){
+            local INT o
+            INT=$(internal); [ -n "$INT" ] || INT=$(xrandr 2>/dev/null | awk '/ connected/{print $1; exit}')
+            for o in $(externals); do xrandr --output "$o" --off 2>/dev/null; done
+            xrandr --output "$INT" --auto --primary 2>/dev/null
+            sleep 1; poner_fondo; fijar_dock
+            notify-send -i preferences-desktop-display "Pantallas" "Solo la pantalla del portátil." 2>/dev/null
+          }
+
+          case "${1:-menu}" in
+            extender|extend) extender ;;
+            espejo|mirror)   espejo ;;
+            solo-externa|only-external) solo_externa ;;
+            solo-portatil|only-laptop)  solo_portatil ;;
+            fondo)           poner_fondo ;;
+            ajustes|settings) xfce4-display-settings ;;
+            *)
+              op=$(zenity --list --title="Pantallas / Displays" --width=400 --height=360 \
+                   --text="¿Qué hago con las pantallas?" --column="Opción" \
+                   "Extender (más escritorio)" "Duplicar (misma imagen)" \
+                   "Solo la pantalla externa" "Solo el portátil" "Ajustar a mano" 2>/dev/null) || exit 0
+              case "$op" in
+                "Solo la pantalla externa") solo_externa ;;
+                "Solo el portátil")         solo_portatil ;;
+                Extender*) extender ;;
+                Duplicar*) espejo ;;
+                Ajustar*)  xfce4-display-settings ;;
+              esac ;;
+          esac
+          exit 0
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-perf")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-perf" <<'DZ_FIN'
+          #!/bin/bash
+          # Switches the computer between performance and power-saving.
+          # Used by the Control Center "Turbo" button and the GeForce NOW launcher.
+          case "$1" in
+            on)  G=performance; command -v tlp >/dev/null 2>&1 && tlp ac    >/dev/null 2>&1 ;;
+            off) G=powersave;   command -v tlp >/dev/null 2>&1 && tlp start >/dev/null 2>&1 ;;
+            *) echo "usage: dartz-perf on|off"; exit 1 ;;
+          esac
+          for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+            [ -w "$f" ] && echo "$G" > "$f" 2>/dev/null
+          done
+          exit 0
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-rendimiento")"
+          cat > "config/includes.chroot/usr/local/bin/dartz-rendimiento" <<'DZ_FIN'
+          #!/bin/bash
+          # Performance ("Turbo") toggle for DartzOS.
+          #   dartz-rendimiento          -> turn it on/off (what the Control Center button does)
+          #   dartz-rendimiento state    -> prints on/off
+          #   dartz-rendimiento reset     -> back to power-saving (runs at login, after a shutdown)
+          M="$HOME/.config/dartzos-rendimiento"
+          case "${1:-toggle}" in
+            state|estado) [ -e "$M" ] && echo on || echo off ;;
+            on)
+              mkdir -p "$HOME/.config"; touch "$M"
+              sudo -n /usr/local/bin/dartz-perf on 2>/dev/null || true
+              notify-send -i power-profile-performance "Turbo on" "Full performance. Uses more battery." 2>/dev/null
+              ;;
+            off)
+              rm -f "$M"
+              sudo -n /usr/local/bin/dartz-perf off 2>/dev/null || true
+              notify-send -i power-profile-balanced "Turbo off" "Back to battery saving." 2>/dev/null
+              ;;
+            reset)
+              # At login (after a shutdown) always start in saving mode
+              rm -f "$M"
+              sudo -n /usr/local/bin/dartz-perf off 2>/dev/null || true
+              ;;
+            *)
+              if [ -e "$M" ]; then "$0" off; else "$0" on; fi
+              ;;
+          esac
+          exit 0
+          DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-scroll")"
           cat > "config/includes.chroot/usr/local/bin/dartz-scroll" <<'DZ_FIN'
           #!/bin/bash
-          # Velocidad del scroll del trackpad, con una barrita. Se aplica al momento y se recuerda.
-          #   dartz-scroll          -> abre la ventanita
-          #   dartz-scroll aplicar  -> pone la velocidad guardada (lo hace solo al entrar)
+          # Trackpad scroll speed, with a little slider. Applies instantly and is remembered.
+          #   dartz-scroll          -> opens the little window
+          #   dartz-scroll aplicar  -> sets the saved speed (done automatically at login)
           F="$HOME/.config/dartzos-scroll"
           TP=$(xinput list --name-only 2>/dev/null | grep -i -m1 -E 'touchpad|bcm5974|trackpad')
-          [ -n "$TP" ] || { [ "$1" = aplicar ] || zenity --error --text="No encuentro el trackpad"; exit 0; }
+          [ -n "$TP" ] || { [ "$1" = aplicar ] || zenity --error --text="Can't find the trackpad"; exit 0; }
           poner() { xinput set-prop "$TP" "libinput Scrolling Pixel Distance" "$1" 2>/dev/null; }
           if [ "$1" = aplicar ]; then
             [ -f "$F" ] && poner "$(cat "$F")"
             exit 0
           fi
-          # Barrita: 1 = muy lento ... 10 = muy rapido  (se traduce a distancia: mas distancia = mas lento)
+          # Slider: 1 = very slow ... 10 = very fast  (translated to distance: more distance = slower)
           ACT=$(cat "$F" 2>/dev/null || echo 90)
           NIVEL=$(( (200 - ACT) / 19 )); [ $NIVEL -lt 1 ] && NIVEL=1; [ $NIVEL -gt 10 ] && NIVEL=10
-          NIVEL=$(zenity --scale --title="Scroll del trackpad" --text="Velocidad del scroll (mueve y prueba en otra ventana)\n1 = lento   ·   10 = rápido" \
+          NIVEL=$(zenity --scale --title="Trackpad scroll" --text="Scroll speed (move it and test in another window)\n1 = slow   ·   10 = fast" \
                   --min-value=1 --max-value=10 --value=$NIVEL --step=1 --print-partial 2>/dev/null | tail -1) || exit 0
           [ -n "$NIVEL" ] || exit 0
           D=$(( 200 - NIVEL * 19 ))
           poner "$D"; mkdir -p "$HOME/.config"; echo "$D" > "$F"
-          notify-send -i input-touchpad "Scroll" "Velocidad $NIVEL/10 guardada"
+          notify-send -i input-touchpad "Scroll" "Speed $NIVEL/10 saved"
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-tecla")"
           cat > "config/includes.chroot/usr/local/bin/dartz-tecla" <<'DZ_FIN'
@@ -1413,6 +1893,57 @@ jobs:
             *[Tt]erminal*) case "$k" in c|v) tecla="ctrl+shift+$k" ;; esac ;;
           esac
           exec xdotool key --clearmodifiers "$tecla"
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/geforce-now")"
+          cat > "config/includes.chroot/usr/local/bin/geforce-now" <<'DZ_FIN'
+          #!/bin/bash
+          # DartzOS GeForce NOW: opens GeForce NOW in the best quality it can,
+          # using hardware video decoding on the GPU (much smoother on old laptops).
+          # If a second screen is connected, it opens there in fullscreen.
+          URL="https://play.geforcenow.com/"
+          PROFILE="$HOME/.config/dartz-gfn"
+          mkdir -p "$PROFILE"
+
+          # GeForce NOW on Linux needs a Chrome/Chromium-based browser
+          BIN=""
+          for c in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
+            command -v "$c" >/dev/null 2>&1 && { BIN="$c"; break; }
+          done
+          if [ -z "$BIN" ]; then
+            zenity --error --width=430 --text="GeForce NOW needs Google Chrome.\n\nInstall it from the menu → Install Google Chrome, then open GeForce NOW again." 2>/dev/null
+            exit 1
+          fi
+
+          # If there's an external monitor, open the game on it (positioned + fullscreen there)
+          POS=()
+          geo=$(xrandr 2>/dev/null | awk '/ connected/ && $1 !~ /eDP|LVDS/ {
+                  for(i=1;i<=NF;i++) if($i ~ /^[0-9]+x[0-9]+\+[0-9]+\+[0-9]+$/){print $i; exit}}')
+          if [ -n "$geo" ]; then
+            res=${geo%%+*}; W=${res%x*}; H=${res#*x}
+            rest=${geo#*+}; X=${rest%%+*}; Y=${rest#*+}
+            POS=(--window-position="$X,$Y" --window-size="$W,$H")
+          fi
+
+          # Turn the desktop compositor off during play → less lag/stutter on an old GPU (restored on exit)
+          # (Turbo/CPU performance is NOT forced here — use the Turbo button yourself if you want it.)
+          COMP=$(xfconf-query -c xfwm4 -p /general/use_compositing 2>/dev/null)
+          xfconf-query -c xfwm4 -p /general/use_compositing -s false 2>/dev/null
+
+          "$BIN" \
+            --app="$URL" \
+            --user-data-dir="$PROFILE" \
+            --start-fullscreen \
+            "${POS[@]}" \
+            --ignore-gpu-blocklist \
+            --enable-gpu-rasterization \
+            --enable-zero-copy \
+            --enable-features=VaapiVideoDecoder,VaapiVideoDecodeLinuxGL,CanvasOopRasterization \
+            --disable-features=UseChromeOSDirectVideoDecoder \
+            --use-gl=angle --use-angle=gl \
+            >/dev/null 2>&1
+
+          # Restore the desktop effects when you close it
+          [ "$COMP" = "false" ] || xfconf-query -c xfwm4 -p /general/use_compositing -s true 2>/dev/null
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/sbin/dartz-actualizar")"
           cat > "config/includes.chroot/usr/local/sbin/dartz-actualizar" <<'DZ_FIN'
@@ -1752,8 +2283,8 @@ jobs:
           cat > "config/includes.chroot/usr/share/applications/dartz-acerca.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Acerca de este ordenador
-          Comment=Modelo, procesador, memoria y versión de DartzOS
+          Name=About This Mac
+          Comment=Model, processor, memory and DartzOS version
           Exec=dartz-acerca
           Icon=computer
           Categories=System;
@@ -1762,9 +2293,9 @@ jobs:
           cat > "config/includes.chroot/usr/share/applications/dartz-ayuda.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Comandos chulos de DartzOS
-          Comment=Lista de comandos divertidos para la terminal
-          Exec=xfce4-terminal --hold --title=Ayuda -x ayuda
+          Name=DartzOS Cool Commands
+          Comment=List of fun terminal commands
+          Exec=xfce4-terminal --hold --title=Help -x ayuda
           Icon=dartzos
           Categories=System;
           DZ_FIN
@@ -1772,8 +2303,8 @@ jobs:
           cat > "config/includes.chroot/usr/share/applications/dartz-cafe.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Café (no dormir)
-          Comment=Activa o desactiva que el ordenador no se duerma, como caffeinate en macOS
+          Name=Awake (don't sleep)
+          Comment=Keep the computer from sleeping, like caffeinate on macOS
           Exec=/usr/local/bin/dartz-cafe
           Icon=preferences-desktop-screensaver
           Categories=Utility;
@@ -1782,48 +2313,88 @@ jobs:
           cat > "config/includes.chroot/usr/share/applications/dartz-chrome.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Instalar Google Chrome
-          Comment=Descarga Google Chrome de la web de Google
-          Exec=xfce4-terminal --hold --title="Instalar Chrome" -x sudo /usr/local/sbin/dartz-instalar-chrome
+          Name=Install Google Chrome
+          Comment=Downloads Google Chrome from Google's website
+          Exec=xfce4-terminal --hold --title="Install Chrome" -x sudo /usr/local/sbin/dartz-instalar-chrome
           Icon=web-browser
           Categories=Network;
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-color.desktop")"
+          cat > "config/includes.chroot/usr/share/applications/dartz-color.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=Accent Color
+          Comment=Pick a color for small interface details
+          Exec=dartz-color
+          Icon=preferences-desktop-theme
+          Categories=Settings;
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-control.desktop")"
           cat > "config/includes.chroot/usr/share/applications/dartz-control.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Centro de control
-          Comment=Wi‑Fi, Bluetooth, brillo, volumen y música
+          Name=Control Center
+          Comment=Wi‑Fi, Bluetooth, brightness, volume and music
           Exec=dartz-control
           Icon=dartz-control
+          Categories=Settings;
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-fondo-diario.desktop")"
+          cat > "config/includes.chroot/usr/share/applications/dartz-fondo-diario.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=Daily Wallpaper
+          Comment=A new real photo as your wallpaper every day (turn on/off)
+          Exec=dartz-fondo-diario
+          Icon=preferences-desktop-wallpaper
           Categories=Settings;
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-forrest.desktop")"
           cat > "config/includes.chroot/usr/share/applications/dartz-forrest.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Forrest corriendo
-          Comment=Forrest Gump en ASCII desde ascii.live
+          Name=Forrest Running
+          Comment=Forrest Gump in ASCII from ascii.live
           Exec=xfce4-terminal --title=Forrest -x curl ascii.live/forrest
           Icon=dartzos
           Categories=Utility;
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-geforce.desktop")"
+          cat > "config/includes.chroot/usr/share/applications/dartz-geforce.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=GeForce NOW
+          Comment=Play games streamed in the best quality
+          Exec=geforce-now
+          Icon=applications-games
+          Categories=Game;
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-instalar.desktop")"
           cat > "config/includes.chroot/usr/share/applications/dartz-instalar.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Instalar DartzOS
-          Comment=Instala DartzOS en el disco de este ordenador
+          Name=Install DartzOS
+          Comment=Installs DartzOS onto this computer's disk
           Exec=/usr/local/bin/dartz-instalar
           Icon=dartzos
           Categories=System;
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-pantallas.desktop")"
+          cat > "config/includes.chroot/usr/share/applications/dartz-pantallas.desktop" <<'DZ_FIN'
+          [Desktop Entry]
+          Type=Application
+          Name=Displays / Pantallas
+          Comment=Extender o duplicar una segunda pantalla
+          Exec=dartz-pantallas
+          Icon=preferences-desktop-display
+          Categories=Settings;
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-scroll.desktop")"
           cat > "config/includes.chroot/usr/share/applications/dartz-scroll.desktop" <<'DZ_FIN'
           [Desktop Entry]
           Type=Application
-          Name=Velocidad del scroll
-          Comment=Cambia lo rápido que se mueve el scroll del trackpad
+          Name=Scroll Speed
+          Comment=Change how fast the trackpad scroll moves
           Exec=dartz-scroll
           Icon=input-touchpad
           Categories=Settings;HardwareSettings;
@@ -2061,6 +2632,10 @@ jobs:
           brightnessctl
           playerctl
           bluez
+          libspa-0.2-bluetooth
+          python3-pip
+          ffmpeg
+          pipewire-audio
           blueman
           pciutils
           pulseaudio-utils
