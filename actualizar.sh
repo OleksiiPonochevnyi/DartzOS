@@ -825,6 +825,10 @@ class Centro(Gtk.Window):
         self.s_brillo = self.deslizador(panel, "Display", "display-brightness-symbolic", self.brillo_poner)
         # Sound
         self.s_vol = self.deslizador(panel, "Sound", "audio-volume-high-symbolic", self.vol_poner, self.vol_silenciar)
+        # Pentest: entrar en modo monitor / volver a tener WiFi
+        pent = Gtk.Box(spacing=10, homogeneous=True); pent.get_style_context().add_class("tile"); panel.pack_start(pent, False, False, 0)
+        pent.pack_start(self.cuadro("network-wireless-hotspot-symbolic", "Monitor", self.monitor_on), True, True, 0)
+        pent.pack_start(self.cuadro("network-wireless-symbolic", "Wi‑Fi ON", lambda *_: self.wifi_reparar()), True, True, 0)
         # Music
         mus = Gtk.Box(spacing=10); mus.get_style_context().add_class("tile"); panel.pack_start(mus, False, False, 0)
         ic = Gtk.Image.new_from_icon_name("audio-x-generic-symbolic", Gtk.IconSize.DND); mus.pack_start(ic, False, False, 0)
@@ -964,6 +968,11 @@ class Centro(Gtk.Window):
         self.l_wifi.set_text("Reactivando…")
         run("bash", "-c", "sudo -n /usr/local/sbin/dartz-wifi-reset || pkexec /usr/local/sbin/dartz-wifi-reset")
         GLib.timeout_add_seconds(4, self.leer)
+    def monitor_on(self, *_):
+        # Put the Wi-Fi card into monitor mode for aircrack (cuts internet).
+        self.l_wifi.set_text("Modo monitor…")
+        run("bash", "-c", "sudo -n /usr/local/sbin/dartz-monitor || pkexec /usr/local/sbin/dartz-monitor")
+        GLib.timeout_add_seconds(3, self.leer)
     def bt_cambiar(self):
         if not shutil.which("bluetoothctl"): return
         on = "Powered: yes" in sh("bluetoothctl", "show")
@@ -1806,6 +1815,25 @@ for H in /home/*; do
   echo "$V" > "$H/.config/dartzos-version"
   chown -R "$U:" "$H/.config" "$H/.icons" 2>/dev/null
 done
+exit 0
+DZ_FIN
+poner "/usr/local/sbin/dartz-monitor" <<'DZ_FIN'
+#!/bin/bash
+# DartzOS: pone la tarjeta Wi-Fi en modo monitor (para aircrack).
+# Detecta la interfaz inalambrica sola. Corta internet (es necesario para el monitor).
+# Lo usa el boton "Monitor" del Centro de control.
+
+IFACE=""
+for d in /sys/class/net/*; do
+  [ -e "$d/phy80211" ] || continue
+  n="$(basename "$d")"
+  case "$n" in *mon) continue;; esac
+  IFACE="$n"; break
+done
+[ -z "$IFACE" ] && { echo "no wifi interface"; exit 1; }
+
+airmon-ng check kill >/dev/null 2>&1
+airmon-ng start "$IFACE" >/dev/null 2>&1
 exit 0
 DZ_FIN
 poner "/usr/local/sbin/dartz-pantalla-login" <<'DZ_FIN'
@@ -2762,7 +2790,7 @@ echo ">>> Permiso para los botones que necesitan root sin contrasena (Turbo, rea
 cat > /etc/sudoers.d/dartzos <<'SUDOERS_EOF'
 # DartzOS: botones del Centro de control que necesitan root sin pedir contrasena.
 # Limitado a estos dos programas concretos.
-ALL ALL=(root) NOPASSWD: /usr/local/sbin/dartz-wifi-reset, /usr/local/bin/dartz-perf
+ALL ALL=(root) NOPASSWD: /usr/local/sbin/dartz-wifi-reset, /usr/local/sbin/dartz-monitor, /usr/local/bin/dartz-perf
 SUDOERS_EOF
 chmod 0440 /etc/sudoers.d/dartzos
 visudo -cf /etc/sudoers.d/dartzos >/dev/null 2>&1 || rm -f /etc/sudoers.d/dartzos
