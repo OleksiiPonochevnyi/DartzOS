@@ -478,6 +478,12 @@ jobs:
 
           echo ">>> DartzOS listo 🐶"
           DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/etc/NetworkManager/conf.d/wifi-powersave.conf")"
+          cat > "config/includes.chroot/etc/NetworkManager/conf.d/wifi-powersave.conf" <<'DZ_FIN'
+          # DartzOS: no apagar la radio WiFi (evita cortes de Bluetooth)
+          [connection]
+          wifi.powersave = 2
+          DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/etc/X11/xorg.conf.d/30-touchpad.conf")"
           cat > "config/includes.chroot/etc/X11/xorg.conf.d/30-touchpad.conf" <<'DZ_FIN'
           # Trackpad del MacBook: tocar para hacer clic y scroll como en macOS
@@ -559,6 +565,16 @@ jobs:
           # Desactiva funciones que a veces impiden conectarse a redes WPA2.
           options brcmfmac feature_disable=0x82000
           DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/etc/pipewire/pipewire.conf.d/99-dartz-bluetooth.conf")"
+          cat > "config/includes.chroot/etc/pipewire/pipewire.conf.d/99-dartz-bluetooth.conf" <<'DZ_FIN'
+          # DartzOS: colchon de audio grande para que el Bluetooth no se corte
+          # cuando la CPU se satura (MacBook 2015, procesador lento).
+          context.properties = {
+              default.clock.quantum     = 4096
+              default.clock.min-quantum = 1024
+              default.clock.max-quantum = 8192
+          }
+          DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/etc/systemd/logind.conf.d/dartzos.conf")"
           cat > "config/includes.chroot/etc/systemd/logind.conf.d/dartzos.conf" <<'DZ_FIN'
           # Al cerrar la tapa: dormir (no apagar ni reiniciar). Al abrir pide la contraseña.
@@ -615,6 +631,11 @@ jobs:
           # Cambia a la pantalla del escritorio en cuanto arranca (antes se quedaba en negro)
           [Service]
           ExecStartPost=-/bin/sh -c 'sleep 1; chvt 7'
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/etc/udev/rules.d/50-dartz-bluetooth-no-autosuspend.rules")"
+          cat > "config/includes.chroot/etc/udev/rules.d/50-dartz-bluetooth-no-autosuspend.rules" <<'DZ_FIN'
+          # DartzOS: el controlador Bluetooth USB no se suspende (evita microcortes de audio)
+          ACTION=="add", SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:e00101:*", TEST=="power/control", ATTR{power/control}="on"
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/etc/xdg/autostart/dartz-ajuste.desktop")"
           cat > "config/includes.chroot/etc/xdg/autostart/dartz-ajuste.desktop" <<'DZ_FIN'

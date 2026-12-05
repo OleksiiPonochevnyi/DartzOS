@@ -14,6 +14,12 @@ apt-get update || { echo "❌ Sin internet"; exit 1; }
 apt-get install -y --no-upgrade live-boot live-config live-config-systemd user-setup sudo locales console-setup keyboard-configuration fdisk e2fsprogs xorg xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-screenshooter xfce4-taskmanager xfce4-notifyd lightdm lightdm-gtk-greeter greybird-gtk-theme elementary-xfce-icon-theme mousepad ristretto thunar-archive-plugin file-roller fonts-dejavu fonts-inter fonts-noto-color-emoji network-manager network-manager-gnome firefox-esr firefox-esr-l10n-es-es curl wget ca-certificates pipewire pipewire-pulse wireplumber pavucontrol fastfetch htop nano git cmatrix sl cowsay figlet lolcat fortune-mod fortunes-es bastet ninvaders moon-buggy firmware-brcm80211 firmware-misc-nonfree firmware-linux-free intel-microcode mbpfan plymouth plymouth-themes sassc libglib2.0-dev-bin libxml2-utils calamares calamares-settings-debian zenity libnotify-bin light-locker accountsservice xdotool maim xclip xdg-user-dirs xz-utils gnome-keyring libpam-gnome-keyring xinput python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0 python3-gi-cairo brightnessctl playerctl bluez libspa-0.2-bluetooth python3-pip ffmpeg pipewire-audio blueman pciutils pulseaudio-utils systemd-timesyncd shim-signed grub-efi-amd64-signed zstd || echo "   (algun programa no se pudo instalar, sigo)"
 echo "🐶 [2/4] Archivos de DartzOS"
 
+mkdir -p "$(dirname "/etc/NetworkManager/conf.d/wifi-powersave.conf")"
+cat > "/etc/NetworkManager/conf.d/wifi-powersave.conf" <<'DZ_FIN'
+# DartzOS: no apagar la radio WiFi (evita cortes de Bluetooth)
+[connection]
+wifi.powersave = 2
+DZ_FIN
 mkdir -p "$(dirname "/etc/X11/xorg.conf.d/30-touchpad.conf")"
 cat > "/etc/X11/xorg.conf.d/30-touchpad.conf" <<'DZ_FIN'
 # Trackpad del MacBook: tocar para hacer clic y scroll como en macOS
@@ -95,6 +101,16 @@ cat > "/etc/modprobe.d/brcmfmac.conf" <<'DZ_FIN'
 # Desactiva funciones que a veces impiden conectarse a redes WPA2.
 options brcmfmac feature_disable=0x82000
 DZ_FIN
+mkdir -p "$(dirname "/etc/pipewire/pipewire.conf.d/99-dartz-bluetooth.conf")"
+cat > "/etc/pipewire/pipewire.conf.d/99-dartz-bluetooth.conf" <<'DZ_FIN'
+# DartzOS: colchon de audio grande para que el Bluetooth no se corte
+# cuando la CPU se satura (MacBook 2015, procesador lento).
+context.properties = {
+    default.clock.quantum     = 4096
+    default.clock.min-quantum = 1024
+    default.clock.max-quantum = 8192
+}
+DZ_FIN
 mkdir -p "$(dirname "/etc/systemd/logind.conf.d/dartzos.conf")"
 cat > "/etc/systemd/logind.conf.d/dartzos.conf" <<'DZ_FIN'
 # Al cerrar la tapa: dormir (no apagar ni reiniciar). Al abrir pide la contraseña.
@@ -151,6 +167,11 @@ cat > "/etc/systemd/system/lightdm.service.d/dartzos.conf" <<'DZ_FIN'
 # Cambia a la pantalla del escritorio en cuanto arranca (antes se quedaba en negro)
 [Service]
 ExecStartPost=-/bin/sh -c 'sleep 1; chvt 7'
+DZ_FIN
+mkdir -p "$(dirname "/etc/udev/rules.d/50-dartz-bluetooth-no-autosuspend.rules")"
+cat > "/etc/udev/rules.d/50-dartz-bluetooth-no-autosuspend.rules" <<'DZ_FIN'
+# DartzOS: el controlador Bluetooth USB no se suspende (evita microcortes de audio)
+ACTION=="add", SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:e00101:*", TEST=="power/control", ATTR{power/control}="on"
 DZ_FIN
 mkdir -p "$(dirname "/etc/xdg/autostart/dartz-ajuste.desktop")"
 cat > "/etc/xdg/autostart/dartz-ajuste.desktop" <<'DZ_FIN'
