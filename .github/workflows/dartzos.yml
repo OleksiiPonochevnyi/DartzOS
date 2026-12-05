@@ -231,24 +231,37 @@ jobs:
           echo ">>> Aspecto tipo macOS: tema WhiteSur, iconos, cursor y letra Inter"
           TEMA=Greybird-dark; ICONOS=elementary-xfce-dark; CURSOR=Adwaita; VENTANAS=Default-xhdpi
           T=/tmp/whitesur; rm -rf $T; mkdir -p $T
-          for intento in 1 2 3; do
-            git clone --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git $T/gtk && break
-            echo "    (reintentando descarga de WhiteSur-gtk...)"; rm -rf $T/gtk; sleep 5
-          done
-          if [ -x $T/gtk/install.sh ]; then
-            (cd $T/gtk && HOME=/root USER=root LOGNAME=root SUDO_USER= TERM=xterm-256color COLUMNS=120 \
-               bash ./install.sh -d /usr/share/themes -c dark </dev/null; echo "    install.sh termino con codigo $?") 2>&1 | tail -40 || true
-            if ! ls /usr/share/themes | grep -qi whitesur; then
-              echo "    Probando los temas ya hechos (carpeta release) de WhiteSur"
-              for f in $T/gtk/release/*.tar.xz; do [ -f "$f" ] && tar -xf "$f" -C /usr/share/themes || true; done
+          # TEMA GTK: solo se baja si NO esta ya instalado (asi un update nunca lo rompe)
+          if ! ls /usr/share/themes 2>/dev/null | grep -qi whitesur; then
+            for intento in 1 2 3; do
+              git clone --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git $T/gtk && break
+              echo "    (reintentando descarga de WhiteSur-gtk...)"; rm -rf $T/gtk; sleep 5
+            done
+            if [ -x $T/gtk/install.sh ]; then
+              (cd $T/gtk && HOME=/root USER=root LOGNAME=root SUDO_USER= TERM=xterm-256color COLUMNS=120 \
+                 bash ./install.sh -d /usr/share/themes -c dark </dev/null; echo "    install.sh termino con codigo $?") 2>&1 | tail -40 || true
+              if ! ls /usr/share/themes | grep -qi whitesur; then
+                echo "    Probando los temas ya hechos (carpeta release) de WhiteSur"
+                for f in $T/gtk/release/*.tar.xz; do [ -f "$f" ] && tar -xf "$f" -C /usr/share/themes || true; done
+              fi
             fi
             ls /usr/share/themes | grep -i whitesur || echo "    WhiteSur-gtk NO se instalo"
+          else
+            echo "    WhiteSur-gtk ya estaba instalado (no lo vuelvo a bajar)"
           fi
-          if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git $T/icons >/dev/null 2>&1; then
-            (cd $T/icons && ./install.sh -d /usr/share/icons -t default) || true
+          # ICONOS macOS: solo si NO estan ya (evita que Cheese/Chrome/Telegram pierdan el icono)
+          if [ ! -d /usr/share/icons/WhiteSur-dark ] && [ ! -d /usr/share/icons/WhiteSur ]; then
+            if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git $T/icons >/dev/null 2>&1; then
+              (cd $T/icons && ./install.sh -d /usr/share/icons -t default) || true
+            fi
+          else
+            echo "    WhiteSur-icon ya estaba instalado (no lo vuelvo a bajar)"
           fi
-          if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git $T/cursors >/dev/null 2>&1; then
-            [ -d $T/cursors/dist ] && cp -r $T/cursors/dist /usr/share/icons/WhiteSur-cursors || true
+          # CURSOR: solo si no esta
+          if [ ! -d /usr/share/icons/WhiteSur-cursors ]; then
+            if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git $T/cursors >/dev/null 2>&1; then
+              [ -d $T/cursors/dist ] && cp -r $T/cursors/dist /usr/share/icons/WhiteSur-cursors || true
+            fi
           fi
           rm -rf $T
           for v in WhiteSur-Dark WhiteSur-Dark-blue WhiteSur-Dark-solid $(ls /usr/share/themes | grep -i '^whitesur.*dark' | grep -vi hdpi); do
@@ -2737,6 +2750,7 @@ jobs:
           accountsservice
           xdotool
           maim
+          slop
           xclip
           xdg-user-dirs
           xz-utils

@@ -11,7 +11,7 @@ echo "   Tienes la $ACTUAL. Tu cuenta, tus archivos y tus programas se quedan."
 export DEBIAN_FRONTEND=noninteractive
 echo "🐶 [1/4] Programas nuevos (puede tardar unos minutos)"
 apt-get update || { echo "❌ Sin internet"; exit 1; }
-apt-get install -y --no-upgrade live-boot live-config live-config-systemd user-setup sudo locales console-setup keyboard-configuration fdisk e2fsprogs xorg xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-screenshooter xfce4-taskmanager xfce4-notifyd lightdm lightdm-gtk-greeter greybird-gtk-theme elementary-xfce-icon-theme mousepad ristretto thunar-archive-plugin file-roller fonts-dejavu fonts-inter fonts-noto-color-emoji network-manager network-manager-gnome firefox-esr firefox-esr-l10n-es-es curl wget ca-certificates pipewire pipewire-pulse wireplumber pavucontrol fastfetch htop nano git cmatrix sl cowsay figlet lolcat fortune-mod fortunes-es bastet ninvaders moon-buggy firmware-brcm80211 firmware-misc-nonfree firmware-linux-free intel-microcode mbpfan plymouth plymouth-themes sassc libglib2.0-dev-bin libxml2-utils cheese calamares calamares-settings-debian zenity libnotify-bin light-locker accountsservice xdotool maim xclip xdg-user-dirs xz-utils gnome-keyring libpam-gnome-keyring xinput python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0 python3-gi-cairo brightnessctl playerctl bluez libspa-0.2-bluetooth python3-pip ffmpeg pipewire-audio blueman pciutils pulseaudio-utils systemd-timesyncd shim-signed grub-efi-amd64-signed zstd || echo "   (algun programa no se pudo instalar, sigo)"
+apt-get install -y --no-upgrade live-boot live-config live-config-systemd user-setup sudo locales console-setup keyboard-configuration fdisk e2fsprogs xorg xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-screenshooter xfce4-taskmanager xfce4-notifyd lightdm lightdm-gtk-greeter greybird-gtk-theme elementary-xfce-icon-theme mousepad ristretto thunar-archive-plugin file-roller fonts-dejavu fonts-inter fonts-noto-color-emoji network-manager network-manager-gnome firefox-esr firefox-esr-l10n-es-es curl wget ca-certificates pipewire pipewire-pulse wireplumber pavucontrol fastfetch htop nano git cmatrix sl cowsay figlet lolcat fortune-mod fortunes-es bastet ninvaders moon-buggy firmware-brcm80211 firmware-misc-nonfree firmware-linux-free intel-microcode mbpfan plymouth plymouth-themes sassc libglib2.0-dev-bin libxml2-utils cheese calamares calamares-settings-debian zenity libnotify-bin light-locker accountsservice xdotool maim slop xclip xdg-user-dirs xz-utils gnome-keyring libpam-gnome-keyring xinput python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0 python3-gi-cairo brightnessctl playerctl bluez libspa-0.2-bluetooth python3-pip ffmpeg pipewire-audio blueman pciutils pulseaudio-utils systemd-timesyncd shim-signed grub-efi-amd64-signed zstd || echo "   (algun programa no se pudo instalar, sigo)"
 echo "🐶 [2/4] Archivos de DartzOS (solo lo que cambie)"
 # Escribe un archivo SOLO si es distinto del que ya hay, y cuenta los cambios.
 CAMBIOS=0
@@ -2547,24 +2547,37 @@ fi
 echo ">>> Aspecto tipo macOS: tema WhiteSur, iconos, cursor y letra Inter"
 TEMA=Greybird-dark; ICONOS=elementary-xfce-dark; CURSOR=Adwaita; VENTANAS=Default-xhdpi
 T=/tmp/whitesur; rm -rf $T; mkdir -p $T
-for intento in 1 2 3; do
-  git clone --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git $T/gtk && break
-  echo "    (reintentando descarga de WhiteSur-gtk...)"; rm -rf $T/gtk; sleep 5
-done
-if [ -x $T/gtk/install.sh ]; then
-  (cd $T/gtk && HOME=/root USER=root LOGNAME=root SUDO_USER= TERM=xterm-256color COLUMNS=120 \
-     bash ./install.sh -d /usr/share/themes -c dark </dev/null; echo "    install.sh termino con codigo $?") 2>&1 | tail -40 || true
-  if ! ls /usr/share/themes | grep -qi whitesur; then
-    echo "    Probando los temas ya hechos (carpeta release) de WhiteSur"
-    for f in $T/gtk/release/*.tar.xz; do [ -f "$f" ] && tar -xf "$f" -C /usr/share/themes || true; done
+# TEMA GTK: solo se baja si NO esta ya instalado (asi un update nunca lo rompe)
+if ! ls /usr/share/themes 2>/dev/null | grep -qi whitesur; then
+  for intento in 1 2 3; do
+    git clone --depth 1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git $T/gtk && break
+    echo "    (reintentando descarga de WhiteSur-gtk...)"; rm -rf $T/gtk; sleep 5
+  done
+  if [ -x $T/gtk/install.sh ]; then
+    (cd $T/gtk && HOME=/root USER=root LOGNAME=root SUDO_USER= TERM=xterm-256color COLUMNS=120 \
+       bash ./install.sh -d /usr/share/themes -c dark </dev/null; echo "    install.sh termino con codigo $?") 2>&1 | tail -40 || true
+    if ! ls /usr/share/themes | grep -qi whitesur; then
+      echo "    Probando los temas ya hechos (carpeta release) de WhiteSur"
+      for f in $T/gtk/release/*.tar.xz; do [ -f "$f" ] && tar -xf "$f" -C /usr/share/themes || true; done
+    fi
   fi
   ls /usr/share/themes | grep -i whitesur || echo "    WhiteSur-gtk NO se instalo"
+else
+  echo "    WhiteSur-gtk ya estaba instalado (no lo vuelvo a bajar)"
 fi
-if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git $T/icons >/dev/null 2>&1; then
-  (cd $T/icons && ./install.sh -d /usr/share/icons -t default) || true
+# ICONOS macOS: solo si NO estan ya (evita que Cheese/Chrome/Telegram pierdan el icono)
+if [ ! -d /usr/share/icons/WhiteSur-dark ] && [ ! -d /usr/share/icons/WhiteSur ]; then
+  if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git $T/icons >/dev/null 2>&1; then
+    (cd $T/icons && ./install.sh -d /usr/share/icons -t default) || true
+  fi
+else
+  echo "    WhiteSur-icon ya estaba instalado (no lo vuelvo a bajar)"
 fi
-if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git $T/cursors >/dev/null 2>&1; then
-  [ -d $T/cursors/dist ] && cp -r $T/cursors/dist /usr/share/icons/WhiteSur-cursors || true
+# CURSOR: solo si no esta
+if [ ! -d /usr/share/icons/WhiteSur-cursors ]; then
+  if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git $T/cursors >/dev/null 2>&1; then
+    [ -d $T/cursors/dist ] && cp -r $T/cursors/dist /usr/share/icons/WhiteSur-cursors || true
+  fi
 fi
 rm -rf $T
 for v in WhiteSur-Dark WhiteSur-Dark-blue WhiteSur-Dark-solid $(ls /usr/share/themes | grep -i '^whitesur.*dark' | grep -vi hdpi); do
