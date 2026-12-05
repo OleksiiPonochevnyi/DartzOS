@@ -469,6 +469,15 @@ jobs:
 
           echo ">>> Permisos y memoria automática del USB"
           chmod +x /usr/local/bin/* /usr/local/sbin/* 2>/dev/null || true
+
+          echo ">>> Permiso para los botones que necesitan root sin contrasena (Turbo, reactivar WiFi)"
+          cat > /etc/sudoers.d/dartzos <<'SUDOERS_EOF'
+          # DartzOS: botones del Centro de control que necesitan root sin pedir contrasena.
+          # Limitado a estos dos programas concretos.
+          ALL ALL=(root) NOPASSWD: /usr/local/sbin/dartz-wifi-reset, /usr/local/bin/dartz-perf
+          SUDOERS_EOF
+          chmod 0440 /etc/sudoers.d/dartzos
+          visudo -cf /etc/sudoers.d/dartzos >/dev/null 2>&1 || rm -f /etc/sudoers.d/dartzos
           systemctl enable dartz-memoria.service
           systemctl enable dartz-migrar.service 2>/dev/null || true
           mkdir -p /etc/dartzos /etc/skel/.config
@@ -1445,8 +1454,9 @@ jobs:
                   run("nmcli", "radio", "wifi", "off" if sh("nmcli", "radio", "wifi") == "enabled" else "on"); GLib.timeout_add(800, self.leer)
               def wifi_reparar(self):
                   # Recover normal Wi-Fi after monitor mode (airmon-ng / aircrack).
+                  # Passwordless via sudoers if available; otherwise a graphical password prompt.
                   self.l_wifi.set_text("Reactivando…")
-                  run("sudo", "-n", "/usr/local/sbin/dartz-wifi-reset")
+                  run("bash", "-c", "sudo -n /usr/local/sbin/dartz-wifi-reset || pkexec /usr/local/sbin/dartz-wifi-reset")
                   GLib.timeout_add_seconds(4, self.leer)
               def bt_cambiar(self):
                   if not shutil.which("bluetoothctl"): return
