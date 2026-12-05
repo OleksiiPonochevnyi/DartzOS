@@ -2629,6 +2629,20 @@ jobs:
           libglib2.0-dev-bin
           libxml2-utils
 
+          # Apps de uso diario (que venga con todo lo basico)
+          cheese
+          vlc
+          evince
+          libreoffice-writer
+          libreoffice-calc
+          libreoffice-impress
+          gimp
+          transmission-gtk
+          gnome-calculator
+          gnome-disk-utility
+          gparted
+          baobab
+
           # Instalador para ponerlo en el disco de cualquier ordenador
           calamares
           calamares-settings-debian
