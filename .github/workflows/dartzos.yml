@@ -1290,7 +1290,7 @@ jobs:
                   # Network: wifi and bluetooth
                   red = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
                   red.get_style_context().add_class("tile"); fila.pack_start(red, True, True, 0)
-                  self.b_wifi, self.l_wifi = self.interruptor(red, "network-wireless-symbolic", "Wi‑Fi", self.wifi_cambiar)
+                  self.b_wifi, self.l_wifi = self.interruptor(red, "network-wireless-symbolic", "Wi‑Fi", self.wifi_cambiar, self.wifi_reparar)
                   self.b_bt, self.l_bt = self.interruptor(red, "bluetooth-active-symbolic", "Bluetooth", self.bt_cambiar)
                   # Right: do not disturb + shortcuts
                   der = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); fila.pack_start(der, True, True, 0)
@@ -1334,7 +1334,7 @@ jobs:
                   GLib.timeout_add_seconds(2, self.leer)
 
               # --- pieces
-              def interruptor(self, caja, icono, nombre, accion):
+              def interruptor(self, caja, icono, nombre, accion, extra=None):
                   f = Gtk.Box(spacing=10); caja.pack_start(f, False, False, 0)
                   b = Gtk.Button(); b.set_image(Gtk.Image.new_from_icon_name(icono, Gtk.IconSize.MENU))
                   b.get_style_context().add_class("circulo"); b.connect("clicked", lambda *_: accion())
@@ -1344,6 +1344,11 @@ jobs:
                   s = Gtk.Label(xalign=0); s.get_style_context().add_class("sub")
                   s.set_ellipsize(3); s.set_max_width_chars(14)
                   t.pack_start(a, False, False, 0); t.pack_start(s, False, False, 0); f.pack_start(t, True, True, 0)
+                  if extra:
+                      r = Gtk.Button(); r.set_image(Gtk.Image.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.MENU))
+                      r.get_style_context().add_class("circulo"); r.set_tooltip_text("Reactivar Wi‑Fi (tras usar modo monitor)")
+                      r.connect("clicked", lambda *_: extra())
+                      f.pack_start(r, False, False, 0)
                   return b, s
               def cuadro(self, icono, nombre, accion):
                   b = Gtk.Button(); b.get_style_context().add_class("cuadro")
@@ -1438,6 +1443,11 @@ jobs:
               # --- actions
               def wifi_cambiar(self):
                   run("nmcli", "radio", "wifi", "off" if sh("nmcli", "radio", "wifi") == "enabled" else "on"); GLib.timeout_add(800, self.leer)
+              def wifi_reparar(self):
+                  # Recover normal Wi-Fi after monitor mode (airmon-ng / aircrack).
+                  self.l_wifi.set_text("Reactivando…")
+                  run("sudo", "-n", "/usr/local/sbin/dartz-wifi-reset")
+                  GLib.timeout_add_seconds(4, self.leer)
               def bt_cambiar(self):
                   if not shutil.which("bluetoothctl"): return
                   on = "Powered: yes" in sh("bluetoothctl", "show")
@@ -2308,6 +2318,41 @@ jobs:
             echo "Xft.dpi: 192" | xrdb -merge
             echo "Xcursor.size: 48" | xrdb -merge
           fi
+          exit 0
+          DZ_FIN
+          mkdir -p "$(dirname "config/includes.chroot/usr/local/sbin/dartz-wifi-reset")"
+          cat > "config/includes.chroot/usr/local/sbin/dartz-wifi-reset" <<'DZ_FIN'
+          #!/bin/bash
+          # DartzOS: bring Wi-Fi back to normal after monitor mode (airmon-ng / aircrack).
+          # Takes every wireless interface out of monitor mode, restarts the services that
+          # "airmon-ng check kill" stops, unblocks the radio and reconnects.
+          # Safe to run anytime. Used by the "Wi-Fi" repair button in the Control Center.
+
+          # 1) Stop monitor mode the clean way (renames wlanXmon back to wlanX)
+          if command -v airmon-ng >/dev/null 2>&1; then
+            for i in $(iw dev 2>/dev/null | awk '/Interface/{print $2}'); do
+              airmon-ng stop "$i" >/dev/null 2>&1
+            done
+          fi
+
+          # 2) Any interface still in monitor mode: force it back to managed (or delete a mon0)
+          for i in $(iw dev 2>/dev/null | awk '/Interface/{print $2}'); do
+            if iw dev "$i" info 2>/dev/null | grep -qi 'type monitor'; then
+              ip link set "$i" down 2>/dev/null
+              iw dev "$i" set type managed 2>/dev/null || iw dev "$i" del 2>/dev/null
+              ip link set "$i" up 2>/dev/null
+            fi
+          done
+
+          # 3) Unblock the radio and bring back the services airmon-ng kills
+          rfkill unblock wifi 2>/dev/null
+          systemctl unmask wpa_supplicant 2>/dev/null
+          systemctl start  wpa_supplicant 2>/dev/null
+          systemctl restart NetworkManager 2>/dev/null
+
+          # 4) Make sure Wi-Fi is on and let it reconnect
+          sleep 2
+          nmcli radio wifi on 2>/dev/null
           exit 0
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/share/applications/dartz-acerca.desktop")"
