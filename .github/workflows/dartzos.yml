@@ -976,10 +976,6 @@ jobs:
           del_ "/xfwm4/custom/<Super>q"
           del_ "/xfwm4/custom/<Super>m"
           del_ "/xfwm4/custom/<Primary><Super>f"
-          for T in 3 numbersign periodcentered 4 dollar 5 percent; do
-            del_ "/commands/custom/<Shift><Super>$T"
-            del_ "/commands/custom/<Primary><Shift><Super>$T"
-          done
 
           # --- window switching: Alt+Tab (PCs) AND Super/⌘+Tab (works on the Mac too) ---
           set_ "/xfwm4/custom/<Alt>Tab" "cycle_windows_key"
@@ -996,10 +992,24 @@ jobs:
           set_ "/commands/custom/<Super>t" "xfce4-terminal"
           set_ "/commands/custom/<Primary><Super>l" "xflock4"
 
-          # --- screenshots on the Print key (Windows style) ---
+          # --- screenshots ---
+          # PCs with a Print key (Windows style):
           set_ "/commands/custom/Print" "dartz-captura completa"
           set_ "/commands/custom/<Shift>Print" "dartz-captura zona"
           set_ "/commands/custom/<Alt>Print" "dartz-captura ventana"
+          # Mac keyboards (no Print key): ⌘(Super)+Shift+3/4/5, like macOS.
+          # Bind the literal digit AND the shifted symbol so it works on ES and US layouts
+          # (on the Spanish layout Shift+3=· , Shift+4=$ , Shift+5=% ).
+          for s in "3:completa" "4:zona" "5:ventana"; do
+            k="${s%%:*}"; m="${s##*:}"
+            set_ "/commands/custom/<Super><Shift>$k" "dartz-captura $m"
+            set_ "/commands/custom/<Primary><Super><Shift>$k" "dartz-captura $m copiar"
+          done
+          for s in "periodcentered:completa" "numbersign:completa" "dollar:zona" "percent:ventana"; do
+            k="${s%%:*}"; m="${s##*:}"
+            set_ "/commands/custom/<Super>$k" "dartz-captura $m"
+            set_ "/commands/custom/<Primary><Super>$k" "dartz-captura $m copiar"
+          done
           exit 0
           DZ_FIN
           mkdir -p "$(dirname "config/includes.chroot/usr/local/bin/dartz-bienvenida")"
@@ -2629,19 +2639,8 @@ jobs:
           libglib2.0-dev-bin
           libxml2-utils
 
-          # Apps de uso diario (que venga con todo lo basico)
+          # App de camara (lo demas que cada uno se lo instale, para que quepa en un USB pequeno)
           cheese
-          vlc
-          evince
-          libreoffice-writer
-          libreoffice-calc
-          libreoffice-impress
-          gimp
-          transmission-gtk
-          gnome-calculator
-          gnome-disk-utility
-          gparted
-          baobab
 
           # Instalador para ponerlo en el disco de cualquier ordenador
           calamares

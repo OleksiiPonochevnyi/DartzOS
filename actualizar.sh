@@ -11,7 +11,7 @@ echo "   Tienes la $ACTUAL. Tu cuenta, tus archivos y tus programas se quedan."
 export DEBIAN_FRONTEND=noninteractive
 echo "🐶 [1/4] Programas nuevos (puede tardar unos minutos)"
 apt-get update || { echo "❌ Sin internet"; exit 1; }
-apt-get install -y --no-upgrade live-boot live-config live-config-systemd user-setup sudo locales console-setup keyboard-configuration fdisk e2fsprogs xorg xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-screenshooter xfce4-taskmanager xfce4-notifyd lightdm lightdm-gtk-greeter greybird-gtk-theme elementary-xfce-icon-theme mousepad ristretto thunar-archive-plugin file-roller fonts-dejavu fonts-inter fonts-noto-color-emoji network-manager network-manager-gnome firefox-esr firefox-esr-l10n-es-es curl wget ca-certificates pipewire pipewire-pulse wireplumber pavucontrol fastfetch htop nano git cmatrix sl cowsay figlet lolcat fortune-mod fortunes-es bastet ninvaders moon-buggy firmware-brcm80211 firmware-misc-nonfree firmware-linux-free intel-microcode mbpfan plymouth plymouth-themes sassc libglib2.0-dev-bin libxml2-utils cheese vlc evince libreoffice-writer libreoffice-calc libreoffice-impress gimp transmission-gtk gnome-calculator gnome-disk-utility gparted baobab calamares calamares-settings-debian zenity libnotify-bin light-locker accountsservice xdotool maim xclip xdg-user-dirs xz-utils gnome-keyring libpam-gnome-keyring xinput python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0 python3-gi-cairo brightnessctl playerctl bluez libspa-0.2-bluetooth python3-pip ffmpeg pipewire-audio blueman pciutils pulseaudio-utils systemd-timesyncd shim-signed grub-efi-amd64-signed zstd || echo "   (algun programa no se pudo instalar, sigo)"
+apt-get install -y --no-upgrade live-boot live-config live-config-systemd user-setup sudo locales console-setup keyboard-configuration fdisk e2fsprogs xorg xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-screenshooter xfce4-taskmanager xfce4-notifyd lightdm lightdm-gtk-greeter greybird-gtk-theme elementary-xfce-icon-theme mousepad ristretto thunar-archive-plugin file-roller fonts-dejavu fonts-inter fonts-noto-color-emoji network-manager network-manager-gnome firefox-esr firefox-esr-l10n-es-es curl wget ca-certificates pipewire pipewire-pulse wireplumber pavucontrol fastfetch htop nano git cmatrix sl cowsay figlet lolcat fortune-mod fortunes-es bastet ninvaders moon-buggy firmware-brcm80211 firmware-misc-nonfree firmware-linux-free intel-microcode mbpfan plymouth plymouth-themes sassc libglib2.0-dev-bin libxml2-utils cheese calamares calamares-settings-debian zenity libnotify-bin light-locker accountsservice xdotool maim xclip xdg-user-dirs xz-utils gnome-keyring libpam-gnome-keyring xinput python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0 python3-gi-cairo brightnessctl playerctl bluez libspa-0.2-bluetooth python3-pip ffmpeg pipewire-audio blueman pciutils pulseaudio-utils systemd-timesyncd shim-signed grub-efi-amd64-signed zstd || echo "   (algun programa no se pudo instalar, sigo)"
 echo "🐶 [2/4] Archivos de DartzOS"
 
 mkdir -p "$(dirname "/etc/NetworkManager/conf.d/wifi-powersave.conf")"
@@ -512,10 +512,6 @@ for L in c v x a z f s w n; do del_ "/commands/custom/<Super>$L"; done
 del_ "/xfwm4/custom/<Super>q"
 del_ "/xfwm4/custom/<Super>m"
 del_ "/xfwm4/custom/<Primary><Super>f"
-for T in 3 numbersign periodcentered 4 dollar 5 percent; do
-  del_ "/commands/custom/<Shift><Super>$T"
-  del_ "/commands/custom/<Primary><Shift><Super>$T"
-done
 
 # --- window switching: Alt+Tab (PCs) AND Super/⌘+Tab (works on the Mac too) ---
 set_ "/xfwm4/custom/<Alt>Tab" "cycle_windows_key"
@@ -532,10 +528,24 @@ set_ "/commands/custom/<Super>e" "thunar"
 set_ "/commands/custom/<Super>t" "xfce4-terminal"
 set_ "/commands/custom/<Primary><Super>l" "xflock4"
 
-# --- screenshots on the Print key (Windows style) ---
+# --- screenshots ---
+# PCs with a Print key (Windows style):
 set_ "/commands/custom/Print" "dartz-captura completa"
 set_ "/commands/custom/<Shift>Print" "dartz-captura zona"
 set_ "/commands/custom/<Alt>Print" "dartz-captura ventana"
+# Mac keyboards (no Print key): ⌘(Super)+Shift+3/4/5, like macOS.
+# Bind the literal digit AND the shifted symbol so it works on ES and US layouts
+# (on the Spanish layout Shift+3=· , Shift+4=$ , Shift+5=% ).
+for s in "3:completa" "4:zona" "5:ventana"; do
+  k="${s%%:*}"; m="${s##*:}"
+  set_ "/commands/custom/<Super><Shift>$k" "dartz-captura $m"
+  set_ "/commands/custom/<Primary><Super><Shift>$k" "dartz-captura $m copiar"
+done
+for s in "periodcentered:completa" "numbersign:completa" "dollar:zona" "percent:ventana"; do
+  k="${s%%:*}"; m="${s##*:}"
+  set_ "/commands/custom/<Super>$k" "dartz-captura $m"
+  set_ "/commands/custom/<Primary><Super>$k" "dartz-captura $m copiar"
+done
 exit 0
 DZ_FIN
 mkdir -p "$(dirname "/usr/local/bin/dartz-bienvenida")"
