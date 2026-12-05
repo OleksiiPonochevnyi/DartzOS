@@ -684,6 +684,7 @@ if [ "$COPIAR" = copiar ]; then
 else
   mv "$TMP" "$F"
   notify-send -i "$F" -t 3000 "Screenshot saved" "On the Desktop: $(basename "$F")"
+  xfdesktop --reload 2>/dev/null || true   # que el icono aparezca al instante en el escritorio
 fi
 DZ_FIN
 poner "/usr/local/bin/dartz-color" <<'DZ_FIN'
