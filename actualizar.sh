@@ -12,16 +12,25 @@ export DEBIAN_FRONTEND=noninteractive
 echo "🐶 [1/4] Programas nuevos (puede tardar unos minutos)"
 apt-get update || { echo "❌ Sin internet"; exit 1; }
 apt-get install -y --no-upgrade live-boot live-config live-config-systemd user-setup sudo locales console-setup keyboard-configuration fdisk e2fsprogs xorg xfce4 xfce4-terminal xfce4-whiskermenu-plugin xfce4-pulseaudio-plugin xfce4-power-manager xfce4-screenshooter xfce4-taskmanager xfce4-notifyd lightdm lightdm-gtk-greeter greybird-gtk-theme elementary-xfce-icon-theme mousepad ristretto thunar-archive-plugin file-roller fonts-dejavu fonts-inter fonts-noto-color-emoji network-manager network-manager-gnome firefox-esr firefox-esr-l10n-es-es curl wget ca-certificates pipewire pipewire-pulse wireplumber pavucontrol fastfetch htop nano git cmatrix sl cowsay figlet lolcat fortune-mod fortunes-es bastet ninvaders moon-buggy firmware-brcm80211 firmware-misc-nonfree firmware-linux-free intel-microcode mbpfan plymouth plymouth-themes sassc libglib2.0-dev-bin libxml2-utils cheese calamares calamares-settings-debian zenity libnotify-bin light-locker accountsservice xdotool maim xclip xdg-user-dirs xz-utils gnome-keyring libpam-gnome-keyring xinput python3-gi gir1.2-gtk-3.0 gir1.2-wnck-3.0 python3-gi-cairo brightnessctl playerctl bluez libspa-0.2-bluetooth python3-pip ffmpeg pipewire-audio blueman pciutils pulseaudio-utils systemd-timesyncd shim-signed grub-efi-amd64-signed zstd || echo "   (algun programa no se pudo instalar, sigo)"
-echo "🐶 [2/4] Archivos de DartzOS"
+echo "🐶 [2/4] Archivos de DartzOS (solo lo que cambie)"
+# Escribe un archivo SOLO si es distinto del que ya hay, y cuenta los cambios.
+CAMBIOS=0
+poner(){
+  d="$1"; t="$(mktemp)"; cat > "$t"
+  mkdir -p "$(dirname "$d")"
+  if [ -f "$d" ] && cmp -s "$t" "$d"; then
+    rm -f "$t"                                   # igual: no se toca
+  else
+    cat "$t" > "$d"; rm -f "$t"; CAMBIOS=$((CAMBIOS+1)); echo "   • $d"
+  fi
+}
 
-mkdir -p "$(dirname "/etc/NetworkManager/conf.d/wifi-powersave.conf")"
-cat > "/etc/NetworkManager/conf.d/wifi-powersave.conf" <<'DZ_FIN'
+poner "/etc/NetworkManager/conf.d/wifi-powersave.conf" <<'DZ_FIN'
 # DartzOS: no apagar la radio WiFi (evita cortes de Bluetooth)
 [connection]
 wifi.powersave = 2
 DZ_FIN
-mkdir -p "$(dirname "/etc/X11/xorg.conf.d/30-touchpad.conf")"
-cat > "/etc/X11/xorg.conf.d/30-touchpad.conf" <<'DZ_FIN'
+poner "/etc/X11/xorg.conf.d/30-touchpad.conf" <<'DZ_FIN'
 # Trackpad del MacBook: tocar para hacer clic y scroll como en macOS
 Section "InputClass"
     Identifier "DartzOS trackpad"
@@ -39,8 +48,7 @@ Section "InputClass"
     Option "AccelSpeed" "-0.25"
 EndSection
 DZ_FIN
-mkdir -p "$(dirname "/etc/dartzos/bashrc")"
-cat > "/etc/dartzos/bashrc" <<'DZ_FIN'
+poner "/etc/dartzos/bashrc" <<'DZ_FIN'
 # ===== DartzOS terminal =====
 
 # Prompt: dartz@DartzOS:~$
@@ -79,13 +87,11 @@ if [ -z "$DARTZ_HOLA" ]; then
   echo "Type  commands  to see DartzOS's cool commands 🐶"
 fi
 DZ_FIN
-mkdir -p "$(dirname "/etc/lightdm/lightdm.conf.d/50-dartzos-pantalla.conf")"
-cat > "/etc/lightdm/lightdm.conf.d/50-dartzos-pantalla.conf" <<'DZ_FIN'
+poner "/etc/lightdm/lightdm.conf.d/50-dartzos-pantalla.conf" <<'DZ_FIN'
 [Seat:*]
 display-setup-script=/usr/local/sbin/dartz-pantalla-login
 DZ_FIN
-mkdir -p "$(dirname "/etc/mbpfan.conf")"
-cat > "/etc/mbpfan.conf" <<'DZ_FIN'
+poner "/etc/mbpfan.conf" <<'DZ_FIN'
 # Ventiladores del MacBook en DartzOS: suben poco a poco (60 grados minimo, desde 72 sube, 90 a tope)
 [general]
 min_fan1_speed = 1800
@@ -95,14 +101,12 @@ high_temp = 72
 max_temp = 90
 polling_interval = 2
 DZ_FIN
-mkdir -p "$(dirname "/etc/modprobe.d/brcmfmac.conf")"
-cat > "/etc/modprobe.d/brcmfmac.conf" <<'DZ_FIN'
+poner "/etc/modprobe.d/brcmfmac.conf" <<'DZ_FIN'
 # WiFi Broadcom BCM43602 del MacBook Pro 2015.
 # Desactiva funciones que a veces impiden conectarse a redes WPA2.
 options brcmfmac feature_disable=0x82000
 DZ_FIN
-mkdir -p "$(dirname "/etc/pipewire/pipewire.conf.d/99-dartz-bluetooth.conf")"
-cat > "/etc/pipewire/pipewire.conf.d/99-dartz-bluetooth.conf" <<'DZ_FIN'
+poner "/etc/pipewire/pipewire.conf.d/99-dartz-bluetooth.conf" <<'DZ_FIN'
 # DartzOS: colchon de audio grande para que el Bluetooth no se corte
 # cuando la CPU se satura (MacBook 2015, procesador lento).
 context.properties = {
@@ -111,16 +115,14 @@ context.properties = {
     default.clock.max-quantum = 8192
 }
 DZ_FIN
-mkdir -p "$(dirname "/etc/systemd/logind.conf.d/dartzos.conf")"
-cat > "/etc/systemd/logind.conf.d/dartzos.conf" <<'DZ_FIN'
+poner "/etc/systemd/logind.conf.d/dartzos.conf" <<'DZ_FIN'
 # Al cerrar la tapa: dormir (no apagar ni reiniciar). Al abrir pide la contraseña.
 [Login]
 HandleLidSwitch=suspend
 HandleLidSwitchExternalPower=suspend
 HandleLidSwitchDocked=ignore
 DZ_FIN
-mkdir -p "$(dirname "/etc/systemd/system/dartz-memoria.service")"
-cat > "/etc/systemd/system/dartz-memoria.service" <<'DZ_FIN'
+poner "/etc/systemd/system/dartz-memoria.service" <<'DZ_FIN'
 [Unit]
 Description=DartzOS: preparar la memoria del USB
 After=local-fs.target systemd-udev-trigger.service
@@ -135,8 +137,7 @@ TimeoutSec=600
 [Install]
 WantedBy=multi-user.target
 DZ_FIN
-mkdir -p "$(dirname "/etc/systemd/system/dartz-migrar.service")"
-cat > "/etc/systemd/system/dartz-migrar.service" <<'DZ_FIN'
+poner "/etc/systemd/system/dartz-migrar.service" <<'DZ_FIN'
 [Unit]
 Description=DartzOS: aspecto nuevo para los usuarios tras actualizar
 After=local-fs.target
@@ -149,8 +150,7 @@ ExecStart=/usr/local/sbin/dartz-migrar
 [Install]
 WantedBy=multi-user.target
 DZ_FIN
-mkdir -p "$(dirname "/etc/systemd/system/dartz-teclado.service")"
-cat > "/etc/systemd/system/dartz-teclado.service" <<'DZ_FIN'
+poner "/etc/systemd/system/dartz-teclado.service" <<'DZ_FIN'
 [Unit]
 Description=DartzOS: teclado espanol tambien en la pantalla negra (consola)
 After=console-setup.service keyboard-setup.service live-config.service
@@ -162,19 +162,16 @@ ExecStart=/bin/sh -c 'setupcon -k --force || true'
 [Install]
 WantedBy=multi-user.target
 DZ_FIN
-mkdir -p "$(dirname "/etc/systemd/system/lightdm.service.d/dartzos.conf")"
-cat > "/etc/systemd/system/lightdm.service.d/dartzos.conf" <<'DZ_FIN'
+poner "/etc/systemd/system/lightdm.service.d/dartzos.conf" <<'DZ_FIN'
 # Cambia a la pantalla del escritorio en cuanto arranca (antes se quedaba en negro)
 [Service]
 ExecStartPost=-/bin/sh -c 'sleep 1; chvt 7'
 DZ_FIN
-mkdir -p "$(dirname "/etc/udev/rules.d/50-dartz-bluetooth-no-autosuspend.rules")"
-cat > "/etc/udev/rules.d/50-dartz-bluetooth-no-autosuspend.rules" <<'DZ_FIN'
+poner "/etc/udev/rules.d/50-dartz-bluetooth-no-autosuspend.rules" <<'DZ_FIN'
 # DartzOS: el controlador Bluetooth USB no se suspende (evita microcortes de audio)
 ACTION=="add", SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:e00101:*", TEST=="power/control", ATTR{power/control}="on"
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-ajuste.desktop")"
-cat > "/etc/xdg/autostart/dartz-ajuste.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-ajuste.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=DartzOS: marca al colocar ventanas
@@ -182,8 +179,7 @@ Exec=dartz-ajuste
 OnlyShowIn=XFCE;
 NoDisplay=true
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-bienvenida.desktop")"
-cat > "/etc/xdg/autostart/dartz-bienvenida.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-bienvenida.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=DartzOS Welcome
@@ -191,8 +187,7 @@ Exec=/usr/local/bin/dartz-bienvenida
 OnlyShowIn=XFCE;
 NoDisplay=true
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-bluetooth.desktop")"
-cat > "/etc/xdg/autostart/dartz-bluetooth.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-bluetooth.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=DartzOS Bluetooth state
@@ -201,8 +196,7 @@ OnlyShowIn=XFCE;
 NoDisplay=true
 X-XFCE-Autostart-Override=true
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-escala.desktop")"
-cat > "/etc/xdg/autostart/dartz-escala.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-escala.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Tamaño de pantalla de DartzOS
@@ -211,8 +205,7 @@ OnlyShowIn=XFCE;
 NoDisplay=true
 X-XFCE-Autostart-Override=true
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-fondo-diario.desktop")"
-cat > "/etc/xdg/autostart/dartz-fondo-diario.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-fondo-diario.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=DartzOS daily wallpaper
@@ -221,8 +214,7 @@ OnlyShowIn=XFCE;
 NoDisplay=true
 X-XFCE-Autostart-Override=true
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-fondo.desktop")"
-cat > "/etc/xdg/autostart/dartz-fondo.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-fondo.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Fondo de DartzOS
@@ -230,8 +222,7 @@ Exec=/usr/local/bin/dartz-fondo
 OnlyShowIn=XFCE;
 NoDisplay=true
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-noche.desktop")"
-cat > "/etc/xdg/autostart/dartz-noche.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-noche.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Luz nocturna de DartzOS
@@ -240,8 +231,7 @@ OnlyShowIn=XFCE;
 NoDisplay=true
 X-XFCE-Autostart-Override=true
 DZ_FIN
-mkdir -p "$(dirname "/etc/xdg/autostart/dartz-rendimiento-reset.desktop")"
-cat > "/etc/xdg/autostart/dartz-rendimiento-reset.desktop" <<'DZ_FIN'
+poner "/etc/xdg/autostart/dartz-rendimiento-reset.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=DartzOS back to power-saving
@@ -250,8 +240,7 @@ OnlyShowIn=XFCE;
 NoDisplay=true
 X-XFCE-Autostart-Override=true
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/ayuda")"
-cat > "/usr/local/bin/ayuda" <<'DZ_FIN'
+poner "/usr/local/bin/ayuda" <<'DZ_FIN'
 #!/bin/bash
 # List of DartzOS cool commands
 if command -v figlet >/dev/null && command -v lolcat >/dev/null; then
@@ -306,8 +295,7 @@ cat <<'EOF'
   Tip: Ctrl+C stops anything. Type 'clear' to clear the screen.
 EOF
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/caffeinate")"
-cat > "/usr/local/bin/caffeinate" <<'DZ_FIN'
+poner "/usr/local/bin/caffeinate" <<'DZ_FIN'
 #!/bin/bash
 # caffeinate (like on macOS): keeps the computer from sleeping.
 #   caffeinate            -> awake until you press Ctrl+C
@@ -324,8 +312,7 @@ else
   exec systemd-inhibit --what=$W --who=caffeinate --why="caffeinate" sleep infinity
 fi
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-acerca")"
-cat > "/usr/local/bin/dartz-acerca" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-acerca" <<'DZ_FIN'
 #!/usr/bin/python3
 # "About This Mac" for DartzOS
 import os, re, subprocess, math
@@ -426,8 +413,7 @@ caja.pack_start(pie, False, False, 0)
 w.show_all()
 Gtk.main()
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-ajuste")"
-cat > "/usr/local/bin/dartz-ajuste" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-ajuste" <<'DZ_FIN'
 #!/usr/bin/python3
 # Marca translucida al arrastrar una ventana a un borde (como en macOS):
 # izquierda/derecha = media pantalla, arriba = pantalla entera. Al soltar, la ventana se coloca ahi.
@@ -496,8 +482,7 @@ def mirar():
 GLib.timeout_add(50, mirar)
 Gtk.main()
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-atajos")"
-cat > "/usr/local/bin/dartz-atajos" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-atajos" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS keyboard shortcuts — Windows style.
 #   Switch windows: Alt+Tab   ·   Close: Alt+F4   ·   Copy/paste: Ctrl (native)
@@ -548,8 +533,7 @@ for s in "periodcentered:completa" "numbersign:completa" "dollar:zona" "percent:
 done
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-bienvenida")"
-cat > "/usr/local/bin/dartz-bienvenida" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-bienvenida" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS welcome assistant: creates your user (and optionally installs Google Chrome).
 # Runs only on the USB's internal "dartz" user, and only until you create your user.
@@ -649,8 +633,7 @@ zenity --info --title="$T" --width=440 --ok-label="Log in" \
   --text="<big><b>All set, $NOMBRE! 🎉</b></big>\n\nFrom now on DartzOS will ask for your password when you turn it on and when you open the lid.\n\nThis session will now close and you'll log in with your user."
 sudo systemctl restart lightdm
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-bluetooth")"
-cat > "/usr/local/bin/dartz-bluetooth" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-bluetooth" <<'DZ_FIN'
 #!/bin/bash
 # Remembers whether you left Bluetooth OFF, so it stays off after a reboot.
 #   dartz-bluetooth aplicar   -> apply the saved state (runs automatically at login)
@@ -666,8 +649,7 @@ case "${1:-aplicar}" in
 esac
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-cafe")"
-cat > "/usr/local/bin/dartz-cafe" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-cafe" <<'DZ_FIN'
 #!/bin/bash
 # "Awake" switch: turns on/off keeping the computer from sleeping
 PID="$XDG_RUNTIME_DIR/dartz-cafe.pid"
@@ -680,8 +662,7 @@ else
   notify-send -i dartzos "☕ Awake on" "DartzOS won't sleep, not even when you close the lid. Press again to turn it off."
 fi
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-captura")"
-cat > "/usr/local/bin/dartz-captura" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-captura" <<'DZ_FIN'
 #!/bin/bash
 # Screenshots like on the Mac, without opening any window:
 #   ⌘⇧3 whole screen · ⌘⇧4 area · ⌘⇧5 window · with Ctrl too -> copied (not saved)
@@ -705,8 +686,7 @@ else
   notify-send -i "$F" -t 3000 "Screenshot saved" "On the Desktop: $(basename "$F")"
 fi
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-color")"
-cat > "/usr/local/bin/dartz-color" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-color" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS Accent Color: tints small UI details (selection, switches, sliders, progress bars).
 #   dartz-color          -> pick a color
@@ -753,8 +733,7 @@ entry:focus, textview text:focus { border-color: $HEX; }
 EOF
 notify-send -i preferences-desktop-theme "Accent color" "Color applied. Reopen your apps to see it everywhere." 2>/dev/null
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-control")"
-cat > "/usr/local/bin/dartz-control" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-control" <<'DZ_FIN'
 #!/usr/bin/python3
 # DartzOS Control Center (like macOS): wifi, bluetooth, do not disturb,
 # brightness, volume and music. Opens/closes from the icon in the top bar.
@@ -1030,8 +1009,7 @@ GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda *a: (Gtk.main
 Centro()
 Gtk.main()
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-escala")"
-cat > "/usr/local/bin/dartz-escala" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-escala" <<'DZ_FIN'
 #!/bin/bash
 # Ajusta el tamaño de todo según la pantalla: x2 en pantallas Retina, x1 en el resto.
 # Así DartzOS se ve bien en el MacBook y en cualquier otro ordenador.
@@ -1082,8 +1060,7 @@ for M in $(xrandr --listmonitors 2>/dev/null | awk 'NR>1{print $4}'); do
   fi
 done
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-fondo")"
-cat > "/usr/local/bin/dartz-fondo" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-fondo" <<'DZ_FIN'
 #!/bin/bash
 # Primera vez de cada usuario: fondo de pantalla y atajos de teclado tipo Mac
 MARCA="$HOME/.config/dartzos-preparado"
@@ -1152,8 +1129,7 @@ fi
 dartz-atajos 2>/dev/null
 mkdir -p "$HOME/.config" && touch "$MARCA"
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-fondo-diario")"
-cat > "/usr/local/bin/dartz-fondo-diario" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-fondo-diario" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS: daily wallpaper from real photos (Bing photo of the day), like Chrome.
 #   dartz-fondo-diario          -> turn on/off (what the menu button does)
@@ -1243,8 +1219,7 @@ case "${1:-toggle}" in
 esac
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-instalar")"
-cat > "/usr/local/bin/dartz-instalar" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-instalar" <<'DZ_FIN'
 #!/bin/bash
 # Opens the DartzOS installer (to put it on a computer's disk)
 SQ=$(find /run/live -name filesystem.squashfs 2>/dev/null | head -1)
@@ -1254,8 +1229,7 @@ if [ -z "$SQ" ]; then
 fi
 exec sudo -E sh -c "mkdir -p /run/dartzos && ln -sf '$SQ' /run/dartzos/filesystem.squashfs && calamares"
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-noche")"
-cat > "/usr/local/bin/dartz-noche" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-noche" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS: night light (warmer, more amber screen for the evening/night)
 #   dartz-noche          -> turn on / off
@@ -1283,8 +1257,7 @@ case "${1:-cambiar}" in
 esac
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-pantallas")"
-cat > "/usr/local/bin/dartz-pantallas" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-pantallas" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS Displays / Pantallas — segunda pantalla fácil (DisplayPort o HDMI).
 #   dartz-pantallas            -> menú (Extender / Duplicar / Ajustar)
@@ -1388,8 +1361,7 @@ case "${1:-menu}" in
 esac
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-perf")"
-cat > "/usr/local/bin/dartz-perf" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-perf" <<'DZ_FIN'
 #!/bin/bash
 # Switches the computer between performance and power-saving.
 # Used by the Control Center "Turbo" button and the GeForce NOW launcher.
@@ -1403,8 +1375,7 @@ for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
 done
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-rendimiento")"
-cat > "/usr/local/bin/dartz-rendimiento" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-rendimiento" <<'DZ_FIN'
 #!/bin/bash
 # Performance ("Turbo") toggle for DartzOS.
 #   dartz-rendimiento          -> turn it on/off (what the Control Center button does)
@@ -1434,8 +1405,7 @@ case "${1:-toggle}" in
 esac
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-scroll")"
-cat > "/usr/local/bin/dartz-scroll" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-scroll" <<'DZ_FIN'
 #!/bin/bash
 # Trackpad scroll speed, with a little slider. Applies instantly and is remembered.
 #   dartz-scroll          -> opens the little window
@@ -1458,8 +1428,7 @@ D=$(( 200 - NIVEL * 19 ))
 poner "$D"; mkdir -p "$HOME/.config"; echo "$D" > "$F"
 notify-send -i input-touchpad "Scroll" "Speed $NIVEL/10 saved"
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/dartz-tecla")"
-cat > "/usr/local/bin/dartz-tecla" <<'DZ_FIN'
+poner "/usr/local/bin/dartz-tecla" <<'DZ_FIN'
 #!/bin/sh
 # ⌘ + letra como en el Mac: convierte ⌘C, ⌘V... en Ctrl+C, Ctrl+V...
 # En el terminal, copiar y pegar son Ctrl+Mayus+C / V (Ctrl+C sirve para parar programas).
@@ -1471,8 +1440,7 @@ case "$clase" in
 esac
 exec xdotool key --clearmodifiers "$tecla"
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/bin/geforce-now")"
-cat > "/usr/local/bin/geforce-now" <<'DZ_FIN'
+poner "/usr/local/bin/geforce-now" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS GeForce NOW: opens GeForce NOW in the best quality it can,
 # using hardware video decoding on the GPU (much smoother on old laptops).
@@ -1522,8 +1490,7 @@ xfconf-query -c xfwm4 -p /general/use_compositing -s false 2>/dev/null
 # Restore the desktop effects when you close it
 [ "$COMP" = "false" ] || xfconf-query -c xfwm4 -p /general/use_compositing -s true 2>/dev/null
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/sbin/dartz-actualizar")"
-cat > "/usr/local/sbin/dartz-actualizar" <<'DZ_FIN'
+poner "/usr/local/sbin/dartz-actualizar" <<'DZ_FIN'
 #!/bin/bash
 # Actualiza DartzOS a la ultima version SIN borrar tu cuenta ni tus archivos.
 # Uso: sudo dartz-actualizar
@@ -1532,8 +1499,7 @@ curl -fsSL https://raw.githubusercontent.com/OleksiiPonochevnyi/DartzOS/HEAD/act
   || { echo "No he podido descargar la actualizacion (¿hay internet?)"; exit 1; }
 exec bash /tmp/dartz-actualizar.sh
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/sbin/dartz-copia")"
-cat > "/usr/local/sbin/dartz-copia" <<'DZ_FIN'
+poner "/usr/local/sbin/dartz-copia" <<'DZ_FIN'
 #!/bin/bash
 # Copia de seguridad de DartzOS: tu cuenta, tus archivos, tus apps y tus redes WiFi.
 #   sudo dartz-copia guardar            -> guarda una copia en otro disco (BOOTCAMP, otro USB...)
@@ -1711,8 +1677,7 @@ case "$MODO" in
   *) echo "Uso: sudo dartz-copia guardar   |   sudo dartz-copia restaurar ARCHIVO" ;;
 esac
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/sbin/dartz-instalar-chrome")"
-cat > "/usr/local/sbin/dartz-instalar-chrome" <<'DZ_FIN'
+poner "/usr/local/sbin/dartz-instalar-chrome" <<'DZ_FIN'
 #!/bin/bash
 # Descarga Google Chrome de la web oficial de Google y lo pone como navegador por defecto.
 # Uso: sudo dartz-instalar-chrome [usuario]
@@ -1736,8 +1701,7 @@ if [ -n "$U" ] && [ -d "/home/$U" ]; then
 fi
 echo "Chrome instalado"
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/sbin/dartz-memoria-auto")"
-cat > "/usr/local/sbin/dartz-memoria-auto" <<'DZ_FIN'
+poner "/usr/local/sbin/dartz-memoria-auto" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS: la primera vez que arranca desde un USB, crea la "memoria"
 # en el espacio libre del USB, SIEMPRE despues del final de DartzOS,
@@ -1793,8 +1757,7 @@ msg "¡Memoria lista! Reiniciando DartzOS... 🐶"
 sleep 4
 systemctl reboot
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/sbin/dartz-migrar")"
-cat > "/usr/local/sbin/dartz-migrar" <<'DZ_FIN'
+poner "/usr/local/sbin/dartz-migrar" <<'DZ_FIN'
 #!/bin/bash
 # Despues de actualizar DartzOS: pone el aspecto nuevo (dock, barra, terminal, teclado...)
 # a los usuarios que ya existian, sin tocar sus archivos. Se ejecuta al arrancar, antes del login.
@@ -1844,8 +1807,7 @@ for H in /home/*; do
 done
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/sbin/dartz-pantalla-login")"
-cat > "/usr/local/sbin/dartz-pantalla-login" <<'DZ_FIN'
+poner "/usr/local/sbin/dartz-pantalla-login" <<'DZ_FIN'
 #!/bin/sh
 # Pantalla de inicio de sesión: letra grande en pantallas Retina
 L=$(xrandr --query 2>/dev/null | awk '/ connected/ && /[0-9]+mm x [0-9]+mm/ {for(i=1;i<=NF;i++){if($i ~ /^[0-9]+x[0-9]+\+/){split($i,a,"x"); w=a[1]} if($i ~ /mm$/ && !mm){mm=$i}} print w, mm+0; exit}')
@@ -1856,8 +1818,7 @@ if [ -n "$MM" ] && [ "$MM" -gt 0 ] && [ $(( PX * 254 / (MM * 10) )) -gt 170 ]; t
 fi
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/local/sbin/dartz-wifi-reset")"
-cat > "/usr/local/sbin/dartz-wifi-reset" <<'DZ_FIN'
+poner "/usr/local/sbin/dartz-wifi-reset" <<'DZ_FIN'
 #!/bin/bash
 # DartzOS: bring Wi-Fi back to normal after monitor mode (airmon-ng / aircrack).
 # Takes every wireless interface out of monitor mode, restarts the services that
@@ -1891,8 +1852,7 @@ sleep 2
 nmcli radio wifi on 2>/dev/null
 exit 0
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-acerca.desktop")"
-cat > "/usr/share/applications/dartz-acerca.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-acerca.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=About This Mac
@@ -1901,8 +1861,7 @@ Exec=dartz-acerca
 Icon=computer
 Categories=System;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-ayuda.desktop")"
-cat > "/usr/share/applications/dartz-ayuda.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-ayuda.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=DartzOS Cool Commands
@@ -1911,8 +1870,7 @@ Exec=xfce4-terminal --hold --title=Help -x ayuda
 Icon=dartzos
 Categories=System;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-cafe.desktop")"
-cat > "/usr/share/applications/dartz-cafe.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-cafe.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Awake (don't sleep)
@@ -1921,8 +1879,7 @@ Exec=/usr/local/bin/dartz-cafe
 Icon=preferences-desktop-screensaver
 Categories=Utility;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-chrome.desktop")"
-cat > "/usr/share/applications/dartz-chrome.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-chrome.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Install Google Chrome
@@ -1931,8 +1888,7 @@ Exec=xfce4-terminal --hold --title="Install Chrome" -x sudo /usr/local/sbin/dart
 Icon=web-browser
 Categories=Network;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-color.desktop")"
-cat > "/usr/share/applications/dartz-color.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-color.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Accent Color
@@ -1941,8 +1897,7 @@ Exec=dartz-color
 Icon=preferences-desktop-theme
 Categories=Settings;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-control.desktop")"
-cat > "/usr/share/applications/dartz-control.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-control.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Control Center
@@ -1951,8 +1906,7 @@ Exec=dartz-control
 Icon=dartz-control
 Categories=Settings;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-fondo-diario.desktop")"
-cat > "/usr/share/applications/dartz-fondo-diario.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-fondo-diario.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Daily Wallpaper
@@ -1961,8 +1915,7 @@ Exec=dartz-fondo-diario
 Icon=preferences-desktop-wallpaper
 Categories=Settings;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-forrest.desktop")"
-cat > "/usr/share/applications/dartz-forrest.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-forrest.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Forrest Running
@@ -1971,8 +1924,7 @@ Exec=xfce4-terminal --title=Forrest -x curl ascii.live/forrest
 Icon=dartzos
 Categories=Utility;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-geforce.desktop")"
-cat > "/usr/share/applications/dartz-geforce.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-geforce.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=GeForce NOW
@@ -1981,8 +1933,7 @@ Exec=geforce-now
 Icon=applications-games
 Categories=Game;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-instalar.desktop")"
-cat > "/usr/share/applications/dartz-instalar.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-instalar.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Install DartzOS
@@ -1991,8 +1942,7 @@ Exec=/usr/local/bin/dartz-instalar
 Icon=dartzos
 Categories=System;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-pantallas.desktop")"
-cat > "/usr/share/applications/dartz-pantallas.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-pantallas.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Displays / Pantallas
@@ -2001,8 +1951,7 @@ Exec=dartz-pantallas
 Icon=preferences-desktop-display
 Categories=Settings;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/applications/dartz-scroll.desktop")"
-cat > "/usr/share/applications/dartz-scroll.desktop" <<'DZ_FIN'
+poner "/usr/share/applications/dartz-scroll.desktop" <<'DZ_FIN'
 [Desktop Entry]
 Type=Application
 Name=Scroll Speed
@@ -2011,8 +1960,7 @@ Exec=dartz-scroll
 Icon=input-touchpad
 Categories=Settings;HardwareSettings;
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/dartzos/perro.txt")"
-cat > "/usr/share/dartzos/perro.txt" <<'DZ_FIN'
+poner "/usr/share/dartzos/perro.txt" <<'DZ_FIN'
 $1    /\     ~~~     /\
 $1   /  \___________/  \
 $1   |    ^       ^    |
@@ -2027,8 +1975,7 @@ $1 _  $2\   '-._____.-'   /$1  _
 $1(o)--$2-'-._________.-'-$1--(o)
 $2            \_/
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/dartzos/portatil.svg")"
-cat > "/usr/share/dartzos/portatil.svg" <<'DZ_FIN'
+poner "/usr/share/dartzos/portatil.svg" <<'DZ_FIN'
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="340" viewBox="0 0 480 340">
   <defs>
     <linearGradient id="pant" x1="0" y1="0" x2="1" y2="1">
@@ -2048,8 +1995,7 @@ cat > "/usr/share/dartzos/portatil.svg" <<'DZ_FIN'
   <rect x="205" y="252" width="70" height="7" rx="3.5" fill="#7b7b83"/>
 </svg>
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/icons/hicolor/scalable/apps/dartz-control.svg")"
-cat > "/usr/share/icons/hicolor/scalable/apps/dartz-control.svg" <<'DZ_FIN'
+poner "/usr/share/icons/hicolor/scalable/apps/dartz-control.svg" <<'DZ_FIN'
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
   <rect x="1" y="2.5" width="14" height="5" rx="2.5" fill="none" stroke="#f5f5f7" stroke-width="1.2"/>
   <circle cx="11.5" cy="5" r="1.6" fill="#f5f5f7"/>
@@ -2057,8 +2003,7 @@ cat > "/usr/share/icons/hicolor/scalable/apps/dartz-control.svg" <<'DZ_FIN'
   <circle cx="4.5" cy="11" r="1.6" fill="#1e1e21"/>
 </svg>
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/plank/themes/DartzOS/dock.theme")"
-cat > "/usr/share/plank/themes/DartzOS/dock.theme" <<'DZ_FIN'
+poner "/usr/share/plank/themes/DartzOS/dock.theme" <<'DZ_FIN'
 # Dock de DartzOS: cristal oscuro con esquinas redondeadas, como en macOS
 [PlankTheme]
 TopRoundness=16
@@ -2093,8 +2038,7 @@ UrgentHueShift=150
 ItemMoveTime=450
 CascadeHide=true
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/plymouth/themes/dartzos/dartzos.plymouth")"
-cat > "/usr/share/plymouth/themes/dartzos/dartzos.plymouth" <<'DZ_FIN'
+poner "/usr/share/plymouth/themes/dartzos/dartzos.plymouth" <<'DZ_FIN'
 [Plymouth Theme]
 Name=DartzOS
 Description=El perrito de DartzOS mientras arranca
@@ -2104,8 +2048,7 @@ ModuleName=script
 ImageDir=/usr/share/plymouth/themes/dartzos
 ScriptFile=/usr/share/plymouth/themes/dartzos/dartzos.script
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/plymouth/themes/dartzos/dartzos.script")"
-cat > "/usr/share/plymouth/themes/dartzos/dartzos.script" <<'DZ_FIN'
+poner "/usr/share/plymouth/themes/dartzos/dartzos.script" <<'DZ_FIN'
 // Pantalla de arranque de DartzOS: el perrito y una barra de carga
 
 Window.SetBackgroundTopColor(0, 0, 0);
@@ -2135,8 +2078,7 @@ fun progreso(duracion, avance) {
 }
 Plymouth.SetBootProgressFunction(progreso);
 DZ_FIN
-mkdir -p "$(dirname "/etc/skel/.config/fastfetch/config.jsonc")"
-cat > "/etc/skel/.config/fastfetch/config.jsonc" <<'DZ_FIN'
+poner "/etc/skel/.config/fastfetch/config.jsonc" <<'DZ_FIN'
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
@@ -2164,8 +2106,7 @@ cat > "/etc/skel/.config/fastfetch/config.jsonc" <<'DZ_FIN'
   ]
 }
 DZ_FIN
-mkdir -p "$(dirname "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml")"
-cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml" <<'DZ_FIN'
+poner "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml" <<'DZ_FIN'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="thunar" version="1.0">
   <property name="last-view" type="string" value="ThunarIconView"/>
@@ -2177,8 +2118,7 @@ cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/thunar.xml" <<'DZ_FIN'
   <property name="last-show-hidden" type="bool" value="false"/>
 </channel>
 DZ_FIN
-mkdir -p "$(dirname "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml")"
-cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" <<'DZ_FIN'
+poner "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" <<'DZ_FIN'
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- No mostrar en el escritorio los discos del ordenador (macOS, Windows...) -->
 <channel name="xfce4-desktop" version="1.0">
@@ -2190,8 +2130,7 @@ cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" <<'
   </property>
 </channel>
 DZ_FIN
-mkdir -p "$(dirname "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml")"
-cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml" <<'DZ_FIN'
+poner "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xml" <<'DZ_FIN'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-power-manager" version="1.0">
   <property name="xfce4-power-manager" type="empty">
@@ -2205,8 +2144,7 @@ cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-power-manager.xm
   </property>
 </channel>
 DZ_FIN
-mkdir -p "$(dirname "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml")"
-cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml" <<'DZ_FIN'
+poner "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml" <<'DZ_FIN'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfce4-session" version="1.0">
   <property name="compat" type="empty">
@@ -2218,8 +2156,7 @@ cat > "/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-session.xml" <<'
   </property>
 </channel>
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/dartzos/logo.svg")"
-cat > "/usr/share/dartzos/logo.svg" <<'DZ_FIN'
+poner "/usr/share/dartzos/logo.svg" <<'DZ_FIN'
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <radialGradient id="belly" cx="50%" cy="45%" r="60%">
@@ -2335,8 +2272,7 @@ cat > "/usr/share/dartzos/logo.svg" <<'DZ_FIN'
   </g>
 </svg>
 DZ_FIN
-mkdir -p "$(dirname "/usr/share/dartzos/noche.svg")"
-cat > "/usr/share/dartzos/noche.svg" <<'DZ_FIN'
+poner "/usr/share/dartzos/noche.svg" <<'DZ_FIN'
 <svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1600" viewBox="0 0 2560 1600">
   <!-- DartzOS "Noche": cintas de luz sobre negro, formando una D -->
   <defs>
@@ -2393,9 +2329,12 @@ DZ_FIN
 mkdir -p /usr/share/backgrounds/dartzos
 apt-get install -y --no-upgrade librsvg2-bin >/dev/null 2>&1 || true
 rsvg-convert /usr/share/dartzos/noche.svg -o /usr/share/backgrounds/dartzos/noche.jpg 2>/dev/null || true  # (PNG por dentro; se ve igual)
-echo "   (instalando yt-dlp para el buscador de shorts, puede tardar)"; pip3 install --break-system-packages -U "yt-dlp[default]" imageio-ffmpeg deno >/dev/null 2>&1 || true
-mkdir -p "$(dirname "/tmp/dartz-hook.sh")"
-cat > "/tmp/dartz-hook.sh" <<'DZ_FIN'
+command -v yt-dlp >/dev/null 2>&1 || { echo "   (instalando yt-dlp para el buscador de shorts, puede tardar)"; pip3 install --break-system-packages "yt-dlp[default]" imageio-ffmpeg deno >/dev/null 2>&1 || true; }
+chmod +x /usr/local/bin/* /usr/local/sbin/* 2>/dev/null || true
+systemctl daemon-reload
+if [ "$CAMBIOS" -gt 0 ]; then
+  echo "🐶 [3/4] Aplicando los cambios ($CAMBIOS archivos nuevos: dock, barra, tema, teclado)"
+  cat > /tmp/dartz-hook.sh <<'DZ_FIN'
 #!/bin/sh
 # Últimos retoques de DartzOS (se ejecuta dentro del sistema mientras se construye,
 # y tambien al actualizar un USB que ya funciona: DARTZ_EN_VIVO=1)
@@ -2826,18 +2765,21 @@ echo "2.0" > /etc/skel/.config/dartzos-version
 
 echo ">>> DartzOS listo 🐶"
 DZ_FIN
-chmod +x /usr/local/bin/* /usr/local/sbin/* 2>/dev/null || true
-systemctl daemon-reload
-echo "🐶 [3/4] Aspecto nuevo (dock, barra, tema, terminal, teclado)"
-DARTZ_EN_VIVO=1 sh /tmp/dartz-hook.sh 2>&1 | grep -E '^>>>|^    ' || true
-rm -f /tmp/dartz-hook.sh
-systemctl restart mbpfan 2>/dev/null || true
+  DARTZ_EN_VIVO=1 sh /tmp/dartz-hook.sh 2>&1 | grep -E '^>>>|^    ' || true
+  rm -f /tmp/dartz-hook.sh
+  systemctl restart mbpfan 2>/dev/null || true
+else
+  echo "🐶 [3/4] No habia nada que cambiar en el aspecto, me lo salto"
+fi
 echo "🐶 [4/4] Listo"
 sync
 echo
-echo "✅ DartzOS actualizado. Al reiniciar veras el aspecto nuevo."
-echo "   (Tu configuracion anterior queda guardada en ~/.config/dartzos-copia-antes-de-2.0)"
-printf "¿Reiniciar ahora? [S/n] "
-read -r R </dev/tty 2>/dev/null || R=n
-case "$R" in n|N|no|NO) echo "Vale, reinicia cuando quieras.";; *) systemctl reboot;; esac
+if [ "$CAMBIOS" -gt 0 ]; then
+  echo "✅ DartzOS actualizado ($CAMBIOS archivos nuevos). Al reiniciar veras los cambios."
+  printf "¿Reiniciar ahora? [S/n] "
+  read -r R </dev/tty 2>/dev/null || R=n
+  case "$R" in n|N|no|NO) echo "Vale, reinicia cuando quieras.";; *) systemctl reboot;; esac
+else
+  echo "✅ Ya estabas al dia: no habia nada nuevo, no he reinstalado nada."
+fi
 
