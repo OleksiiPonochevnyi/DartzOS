@@ -1173,7 +1173,13 @@ jobs:
           #   ⌘⇧3 whole screen · ⌘⇧4 area · ⌘⇧5 window · with Ctrl too -> copied (not saved)
           # Saved to the Desktop as "Screenshot 2026-11-16 at 22.46.12.png"
           MODO="${1:-completa}"; COPIAR="${2:-}"
-          DIR=$(xdg-user-dir DESKTOP 2>/dev/null); [ -d "$DIR" ] && [ "$DIR" != "$HOME" ] || DIR="$HOME/Desktop"
+          # Carpeta de escritorio real (funciona en español "Escritorio" o ingles "Desktop")
+          DIR="$(xdg-user-dir DESKTOP 2>/dev/null)"
+          [ -n "$DIR" ] && [ -d "$DIR" ] && [ "$DIR" != "$HOME" ] || DIR=""
+          if [ -z "$DIR" ]; then
+            for c in "$HOME/Escritorio" "$HOME/Desktop"; do [ -d "$c" ] && { DIR="$c"; break; }; done
+          fi
+          [ -n "$DIR" ] || DIR="$HOME/Escritorio"
           mkdir -p "$DIR"
           F="$DIR/Screenshot $(date +%Y-%m-%d) at $(date +%H.%M.%S).png"
           case "$MODO" in
@@ -1286,6 +1292,7 @@ jobs:
           button.cuadro { background: rgba(255,255,255,0.08); border: none; border-radius: 14px;
                           box-shadow: none; color: #f5f5f7; padding: 8px; }
           button.cuadro.on { background: #0a84ff; }
+          button.cuadro.verde { background: #30d158; }
           scale trough { min-height: 22px; border-radius: 11px; background: rgba(255,255,255,0.14); border: none; }
           scale highlight { border-radius: 11px; background: #f5f5f7; border: none; }
           scale slider { min-width: 22px; min-height: 22px; border-radius: 11px; background: #ffffff;
@@ -1313,7 +1320,7 @@ jobs:
                   # Network: wifi and bluetooth
                   red = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
                   red.get_style_context().add_class("tile"); fila.pack_start(red, True, True, 0)
-                  self.b_wifi, self.l_wifi = self.interruptor(red, "network-wireless-symbolic", "Wi‑Fi", self.wifi_cambiar, self.wifi_reparar)
+                  self.b_wifi, self.l_wifi = self.interruptor(red, "network-wireless-symbolic", "Wi‑Fi", self.wifi_cambiar)
                   self.b_bt, self.l_bt = self.interruptor(red, "bluetooth-active-symbolic", "Bluetooth", self.bt_cambiar)
                   # Right: do not disturb + shortcuts
                   der = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10); fila.pack_start(der, True, True, 0)
@@ -1335,8 +1342,10 @@ jobs:
                   self.s_vol = self.deslizador(panel, "Sound", "audio-volume-high-symbolic", self.vol_poner, self.vol_silenciar)
                   # Pentest: entrar en modo monitor / volver a tener WiFi
                   pent = Gtk.Box(spacing=10, homogeneous=True); pent.get_style_context().add_class("tile"); panel.pack_start(pent, False, False, 0)
-                  pent.pack_start(self.cuadro("network-wireless-hotspot-symbolic", "Monitor", self.monitor_on), True, True, 0)
-                  pent.pack_start(self.cuadro("network-wireless-symbolic", "Wi‑Fi ON", lambda *_: self.wifi_reparar()), True, True, 0)
+                  self.b_monitor = self.cuadro("network-wireless-hotspot-symbolic", "Monitor", self.monitor_on)
+                  pent.pack_start(self.b_monitor, True, True, 0)
+                  self.b_wifion = self.cuadro("network-wireless-symbolic", "Wi‑Fi ON", lambda *_: self.wifi_reparar())
+                  pent.pack_start(self.b_wifion, True, True, 0)
                   # Music
                   mus = Gtk.Box(spacing=10); mus.get_style_context().add_class("tile"); panel.pack_start(mus, False, False, 0)
                   ic = Gtk.Image.new_from_icon_name("audio-x-generic-symbolic", Gtk.IconSize.DND); mus.pack_start(ic, False, False, 0)
@@ -1411,6 +1420,16 @@ jobs:
                   d = {}
                   try:
                       d["wifi_on"] = sh("nmcli", "radio", "wifi") == "enabled"
+                      d["monitor"] = False
+                      try:
+                          for i in os.listdir("/sys/class/net"):
+                              try:
+                                  if open("/sys/class/net/%s/type" % i).read().strip() == "803":
+                                      d["monitor"] = True; break
+                              except Exception:
+                                  pass
+                      except Exception:
+                          pass
                       name = ""
                       for l in sh("nmcli", "-t", "-f", "active,ssid", "dev", "wifi").splitlines():
                           if l.startswith("yes:"): name = l[4:]; break
@@ -1453,6 +1472,8 @@ jobs:
                       self.marcar(self.b_cafe, os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "dartz-cafe.pid")))
                       self.marcar(self.b_noche, os.path.exists(os.path.expanduser("~/.config/dartzos-noche")))
                       self.marcar(self.b_perf, os.path.exists(os.path.expanduser("~/.config/dartzos-rendimiento")))
+                      self.marcar(self.b_monitor, d.get("monitor", False), "verde")
+                      self.marcar(self.b_wifion, d.get("wifi_on", False), "verde")
                       if d.get("bri") is not None: self.s_brillo.set_value(d["bri"])
                       if d.get("vol") is not None: self.s_vol.set_value(d["vol"])
                       self.s_vol._icono.set_image(Gtk.Image.new_from_icon_name(
@@ -1464,8 +1485,8 @@ jobs:
                   self._leyendo = False
                   self._cargando = False
                   return False
-              def marcar(self, b, on):
-                  c = b.get_style_context(); (c.add_class if on else c.remove_class)("on")
+              def marcar(self, b, on, clase="on"):
+                  c = b.get_style_context(); (c.add_class if on else c.remove_class)(clase)
 
               # --- actions
               def wifi_cambiar(self):
