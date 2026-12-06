@@ -249,13 +249,16 @@ jobs:
           else
             echo "    WhiteSur-gtk ya estaba instalado (no lo vuelvo a bajar)"
           fi
-          # ICONOS macOS: solo si NO estan ya (evita que Cheese/Chrome/Telegram pierdan el icono)
-          if [ ! -d /usr/share/icons/WhiteSur-dark ] && [ ! -d /usr/share/icons/WhiteSur ]; then
+          # ICONOS macOS: reinstala si falta O si esta INCOMPLETO (sin la carpeta apps),
+          # que es lo que dejaba a Cheese/Chrome/Telegram sin icono tras un update a medias.
+          if [ ! -d /usr/share/icons/WhiteSur ] || [ -z "$(ls -A /usr/share/icons/WhiteSur/apps 2>/dev/null)" ]; then
+            echo "    (Re)instalando los iconos WhiteSur (faltaban o estaban incompletos)"
+            rm -rf /usr/share/icons/WhiteSur /usr/share/icons/WhiteSur-dark /usr/share/icons/WhiteSur-light
             if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git $T/icons >/dev/null 2>&1; then
               (cd $T/icons && ./install.sh -d /usr/share/icons -t default) || true
             fi
           else
-            echo "    WhiteSur-icon ya estaba instalado (no lo vuelvo a bajar)"
+            echo "    WhiteSur-icon completo (no lo toco)"
           fi
           # CURSOR: solo si no esta
           if [ ! -d /usr/share/icons/WhiteSur-cursors ]; then
